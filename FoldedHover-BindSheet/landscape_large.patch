@@ -1,0 +1,138 @@
+diff --git entry/src/main/ets/pages/Index.ets b/entry/src/main/ets/pages/Index.ets
+--- a/entry/src/main/ets/pages/Index.ets	2026-06-30 21:03:25.862750800 +0800
++++ b/entry/src/main/ets/pages/Index.ets	2026-06-30 21:05:10.554824200 +0800
+@@ -29,8 +29,12 @@
+   @State commentVM: CommentViewModel = CommentViewModel.getInstance();
+   @State playerVM: VideoPlayerViewModel = VideoPlayerViewModel.getInstance();
+   @State foldVM: FoldStateViewModel = FoldStateViewModel.getInstance();
++  @State isLandscape: boolean = false;
+   private windowUtil?: WindowUtil;
+   private avPlayerUtil?: AVPlayerUtil;
++  private onDisplayChange: Callback<number> = (displayId: number): void => {
++    this.syncScreenOrientation(displayId);
++  };
+ 
+   aboutToAppear(): void {
+     AppStorage.setOrCreate<number>('pageID', 0);
+@@ -52,9 +56,11 @@
+     this.foldVM.init(this.getUIContext(), this.windowUtil);
+ 
+     DisplayUtil.getFoldCreaseRegion(this.getUIContext());
++    this.syncScreenOrientation();
+     this.foldVM.syncFoldState();
+     this.windowUtil.setFullScreen();
+     this.windowUtil.getMainWindow()?.on('windowSizeChange', () => {
++      this.syncScreenOrientation();
+       this.foldVM.onWindowSizeChange(
+         this.currentWidthBreakpoint, this.currentHeightBreakpoint,
+         this.isHover, this.playerVM.isFullScreen
+@@ -62,6 +68,7 @@
+     });
+ 
+     this.foldVM.register();
++    this.registerScreenRotation();
+ 
+     if (this.currentHeightBreakpoint === 'md' && this.currentWidthBreakpoint === 'md') {
+       AppStorage.setOrCreate<string>('operateSpace', '70vp');
+@@ -77,6 +84,7 @@
+   }
+ 
+   aboutToDisappear(): void {
++    this.unregisterScreenRotation();
+     this.foldVM.unregister();
+     this.windowUtil?.offWindowSizeChange();
+     this.avPlayerUtil?.release();
+@@ -96,6 +104,55 @@
+     this.foldVM.register();
+   }
+ 
++  syncScreenOrientation(displayId?: number): void {
++    try {
++      let orientation: display.Orientation = displayId === undefined ?
++        display.getDefaultDisplaySync().orientation : display.getDisplayByIdSync(displayId).orientation;
++      this.isLandscape = orientation === display.Orientation.LANDSCAPE ||
++        orientation === display.Orientation.LANDSCAPE_INVERTED;
++      this.updateCommentSheetDetentSelection();
++    } catch (error) {
++      hilog.error(0x0000, TAG, `syncScreenOrientation failed: ${JSON.stringify(error)}`);
++    }
++  }
++
++  updateCommentSheetDetentSelection(): void {
++    if (this.isWindowLandscape()) {
++      this.playerVM.commentSheetDetentSelection = SheetSize.LARGE;
++      return;
++    }
++    this.playerVM.commentSheetDetentSelection = SheetSize.MEDIUM;
++  }
++
++  registerScreenRotation(): void {
++    try {
++      display.on('change', this.onDisplayChange);
++    } catch (error) {
++      hilog.error(0x0000, TAG, `register screen rotation failed: ${JSON.stringify(error)}`);
++    }
++  }
++
++  unregisterScreenRotation(): void {
++    try {
++      display.off('change', this.onDisplayChange);
++    } catch (error) {
++      hilog.error(0x0000, TAG, `unregister screen rotation failed: ${JSON.stringify(error)}`);
++    }
++  }
++
++  isWindowLandscape(): boolean {
++    try {
++      let rect: window.Rect | undefined = this.windowUtil?.getMainWindow()?.getWindowProperties().windowRect;
++      if (rect === undefined) {
++        return this.isLandscape;
++      }
++      return rect.width > rect.height;
++    } catch (error) {
++      hilog.error(0x0000, TAG, `isWindowLandscape failed: ${JSON.stringify(error)}`);
++      return this.isLandscape;
++    }
++  }
++
+   isSmallScreenWindow(): boolean {
+     try {
+       let rect: window.Rect | undefined = this.windowUtil?.getMainWindow()?.getWindowProperties().windowRect;
+@@ -112,12 +169,14 @@
+   }
+ 
+   openCommentsFromPlayer(): void {
++    this.syncScreenOrientation();
+     this.commentVM.showCommentSheet();
+   }
+ 
+   exitFullScreenToPortrait(): void {
+     this.playerVM.exitFullScreen(this.currentWidthBreakpoint, this.currentHeightBreakpoint);
+     this.commentVM.dismissSheet();
++    this.syncScreenOrientation();
+   }
+ 
+   @Builder
+@@ -353,7 +412,11 @@
+         title: { title: '评论' },
+         preferType: SheetType.CENTER,
+         height: SheetSize.MEDIUM,
++        detents: [SheetSize.MEDIUM, SheetSize.LARGE],
++        detentSelection: this.playerVM.commentSheetDetentSelection,
+         showClose: true,
++        enableHoverMode: true,
++        keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
+         onDisappear: () => {
+           this.commentVM.isCommentSheetShown = false;
+         }
+diff --git entry/src/main/ets/viewmodel/VideoPlayerViewModel.ets b/entry/src/main/ets/viewmodel/VideoPlayerViewModel.ets
+--- a/entry/src/main/ets/viewmodel/VideoPlayerViewModel.ets	2026-06-30 21:03:25.895987400 +0800
++++ b/entry/src/main/ets/viewmodel/VideoPlayerViewModel.ets	2026-06-30 21:04:01.021697500 +0800
+@@ -8,6 +8,7 @@
+   }
+ 
+   isFullScreen: boolean = false;
++  commentSheetDetentSelection: SheetSize = SheetSize.MEDIUM;
+   private windowUtil?: WindowUtil;
+ 
+   static getInstance(): VideoPlayerViewModel {

@@ -1,0 +1,17 @@
+# HarmonyOS build outputs
+build/
+.hvigor/
+
+# IDE files
+.idea/
+
+# Dependencies
+node_modules/
+oh_modules/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

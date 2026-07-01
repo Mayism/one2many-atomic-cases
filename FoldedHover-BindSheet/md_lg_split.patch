@@ -1,0 +1,275 @@
+diff --git entry/src/main/ets/pages/Index.ets b/entry/src/main/ets/pages/Index.ets
+--- a/entry/src/main/ets/pages/Index.ets	2026-06-30 21:05:10.554824200 +0800
++++ b/entry/src/main/ets/pages/Index.ets	2026-06-30 20:12:48.471958300 +0800
+@@ -11,6 +11,7 @@
+ import { FoldStateViewModel } from '../viewmodel/FoldStateViewModel';
+ 
+ const TAG: string = 'INDEX';
++const COMMENT_DESTINATION_NAME: string = 'CommentDestination';
+ 
+ @Entry
+ @Component
+@@ -18,9 +19,9 @@
+   @StorageLink('isHover') @Watch('onHalfFoldedChange') isHover: boolean = false;
+   @StorageLink('creaseRegion') creaseRegion: number[] = [];
+   @StorageLink('progress') progress: number = 0;
+-  @StorageLink('currentWidthBreakpoint') currentWidthBreakpoint: string =
++  @StorageLink('currentWidthBreakpoint') @Watch('onBreakpointChange') currentWidthBreakpoint: string =
+     Const.BREAKPOINT_LG;
+-  @StorageLink('currentHeightBreakpoint') currentHeightBreakpoint: string =
++  @StorageLink('currentHeightBreakpoint') @Watch('onBreakpointChange') currentHeightBreakpoint: string =
+     Const.BREAKPOINT_LG;
+   @StorageLink('pageID') @Watch('onPageIDChange') pageID: number = 0;
+   @StorageLink('reOnFoldStatusChange') @Watch('onRegister') reOnFoldStatusChange: boolean = false;
+@@ -54,6 +55,7 @@
+ 
+     this.playerVM.init(this.windowUtil);
+     this.foldVM.init(this.getUIContext(), this.windowUtil);
++    this.pageInfos = this.commentVM.pageInfos;
+ 
+     DisplayUtil.getFoldCreaseRegion(this.getUIContext());
+     this.syncScreenOrientation();
+@@ -94,6 +96,14 @@
+     this.foldVM.onHalfFoldedChange(this.isHover, this.currentWidthBreakpoint, this.currentHeightBreakpoint);
+   }
+ 
++  onBreakpointChange(): void {
++    this.syncScreenOrientation();
++    this.commentVM.onBreakpointChange(
++      this.currentWidthBreakpoint, this.currentHeightBreakpoint,
++      this.foldVM.isFoldableDevice, this.foldVM.currentFoldStatus
++    );
++  }
++
+   onPageIDChange(): void {
+     if (this.pageID !== 1 && !this.isHover) {
+       AppStorage.setOrCreate<boolean>('isHover', false);
+@@ -170,7 +180,10 @@
+ 
+   openCommentsFromPlayer(): void {
+     this.syncScreenOrientation();
+-    this.commentVM.showCommentSheet();
++    this.commentVM.openComments(
++      this.currentWidthBreakpoint, this.currentHeightBreakpoint,
++      this.foldVM.isFoldableDevice, this.foldVM.currentFoldStatus
++    );
+   }
+ 
+   exitFullScreenToPortrait(): void {
+@@ -362,7 +375,62 @@
+   }
+ 
+   @Builder
++  CommentSplitDestination() {
++    NavDestination() {
++      Column() {
++        Row() {
++          Text('评论')
++            .fontSize(18)
++            .fontWeight(FontWeight.Medium)
++            .fontColor('#1F2329')
++            .layoutWeight(1)
++
++          Button({ type: ButtonType.Circle, stateEffect: true }) {
++            Image($r('app.media.ic_public_close'))
++              .width(24)
++              .height(24)
++          }
++          .width(40)
++          .height(40)
++          .backgroundColor('#F1F2F5')
++          .id('closeSplitBtn')
++          .onClick(() => {
++            this.commentVM.closeCommentSplit();
++          })
++        }
++        .width('100%')
++        .height(56)
++        .padding({ left: 16, right: 16 })
++        .backgroundColor(Color.White)
++
++        Column() {
++          this.CommentContent()
++        }
++        .width('100%')
++        .layoutWeight(1)
++      }
++      .width('100%')
++      .height('100%')
++      .backgroundColor(Color.White)
++    }
++    .id('comment_split_nav')
++    .hideTitleBar(true)
++    .onBackPressed(() => {
++      this.commentVM.closeCommentSplit();
++      return true;
++    })
++  }
++
++  @Builder
++  CommentPageMap(name: string) {
++    if (name === COMMENT_DESTINATION_NAME) {
++      this.CommentSplitDestination()
++    }
++  }
++
++  @Builder
+   PlayerContent() {
++    // [Start folder_stack]
+     FolderStack({ upperItems: ['upper'] }) {
+       VideoPlayView({
+         avPlayerUtil: this.avPlayerUtil,
+@@ -395,6 +463,7 @@
+         this.FullScreenBackButton()
+       }
+     }
++    // [End folder_stack]
+     .alignContent(Alignment.Center)
+     .backgroundColor(Color.Black)
+     .width('100%')
+@@ -403,9 +472,17 @@
+ 
+   build() {
+     Stack() {
+-      Column() {
++      Navigation(this.pageInfos) {
+         this.PlayerContent()
+       }
++      .mode(this.commentVM.isCommentSplitShown ? NavigationMode.Split : NavigationMode.Stack)
++      .navBarWidth(this.commentVM.getCommentNavBarWidth(this.currentWidthBreakpoint))
++      .navBarWidthRange(['50%', '50%'])
++      .minContentWidth(300)
++      .hideTitleBar(true)
++      .hideToolBar(true)
++      .navDestination(this.CommentPageMap)
++      .backgroundColor(Color.Black)
+       .width('100%')
+       .height('100%')
+       .bindSheet(this.commentVM.isCommentSheetShown, this.CommentSheet(), {
+diff --git entry/src/main/ets/viewmodel/CommentViewModel.ets b/entry/src/main/ets/viewmodel/CommentViewModel.ets
+--- a/entry/src/main/ets/viewmodel/CommentViewModel.ets	2026-06-30 21:03:31.939500100 +0800
++++ b/entry/src/main/ets/viewmodel/CommentViewModel.ets	2026-06-30 19:57:10.326972300 +0800
+@@ -1,3 +1,6 @@
++import { display } from '@kit.ArkUI';
++import { CommonConstants as Const } from '../common/CommonConstants';
++
+ export class CommentInfo {
+   id: string;
+   avatar: string;
+@@ -30,6 +33,8 @@
+   new CommentInfo('comment_10', '李', '李慢慢', '滑动评论的时候视频还能继续播，体验很自然。', '1小时前', '#A855F7')
+ ];
+ 
++const COMMENT_DESTINATION_NAME: string = 'CommentDestination';
++
+ @Observed
+ export class CommentViewModel {
+   static readonly instance: CommentViewModel = new CommentViewModel();
+@@ -40,15 +45,80 @@
+   commentText: string = '';
+   isLoadingMoreComments: boolean = false;
+   isCommentSheetShown: boolean = false;
++  isCommentSplitShown: boolean = false;
++  pageInfos: NavPathStack = new NavPathStack();
+ 
+   static getInstance(): CommentViewModel {
+     return CommentViewModel.instance;
+   }
+ 
++  isMediumOrLarger(currentWidthBreakpoint: string): boolean {
++    return currentWidthBreakpoint === Const.BREAKPOINT_MD ||
++      currentWidthBreakpoint === Const.BREAKPOINT_LG ||
++      currentWidthBreakpoint === 'xl';
++  }
++
++  isExpandedFoldable(isFoldableDevice: boolean, currentFoldStatus: display.FoldStatus): boolean {
++    return isFoldableDevice &&
++      currentFoldStatus === display.FoldStatus.FOLD_STATUS_EXPANDED;
++  }
++
++  shouldShowCommentsInSplit(currentWidthBreakpoint: string, currentHeightBreakpoint: string,
++    isFoldableDevice: boolean,
++    currentFoldStatus: display.FoldStatus): boolean {
++    return this.isMediumOrLarger(currentWidthBreakpoint) && this.isMediumOrLarger(currentHeightBreakpoint) ||
++      this.isExpandedFoldable(isFoldableDevice, currentFoldStatus);
++  }
++
++  getCommentNavBarWidth(currentWidthBreakpoint: string): string {
++    return '50%';
++  }
++
+   showCommentSheet(): void {
+     this.isCommentSheetShown = true;
+   }
+ 
++  showCommentSplit(): void {
++    this.isCommentSheetShown = false;
++    this.isCommentSplitShown = true;
++    this.pageInfos.clear();
++    this.pageInfos.pushPath({ name: COMMENT_DESTINATION_NAME }, false);
++  }
++
++  closeCommentSplit(): void {
++    if (!this.isCommentSplitShown) {
++      return;
++    }
++    this.isCommentSplitShown = false;
++    this.pageInfos.clear();
++  }
++
++  openComments(currentWidthBreakpoint: string, currentHeightBreakpoint: string,
++    isFoldableDevice: boolean,
++    currentFoldStatus: display.FoldStatus): void {
++    if (this.shouldShowCommentsInSplit(currentWidthBreakpoint, currentHeightBreakpoint, isFoldableDevice,
++      currentFoldStatus)) {
++      this.showCommentSplit();
++      return;
++    }
++    this.closeCommentSplit();
++    this.showCommentSheet();
++  }
++
++  onBreakpointChange(currentWidthBreakpoint: string, currentHeightBreakpoint: string,
++    isFoldableDevice: boolean,
++    currentFoldStatus: display.FoldStatus): void {
++    if (this.shouldShowCommentsInSplit(currentWidthBreakpoint, currentHeightBreakpoint, isFoldableDevice,
++      currentFoldStatus)) {
++      if (this.isCommentSheetShown) {
++        this.isCommentSheetShown = false;
++        this.showCommentSplit();
++      }
++      return;
++    }
++    this.closeCommentSplit();
++  }
++
+   dismissSheet(): void {
+     this.isCommentSheetShown = false;
+   }
+diff --git entry/src/main/ets/viewmodel/FoldStateViewModel.ets b/entry/src/main/ets/viewmodel/FoldStateViewModel.ets
+--- a/entry/src/main/ets/viewmodel/FoldStateViewModel.ets	2026-06-30 21:03:31.945497400 +0800
++++ b/entry/src/main/ets/viewmodel/FoldStateViewModel.ets	2026-06-30 19:50:42.605627000 +0800
+@@ -2,6 +2,7 @@
+ import { display, window } from '@kit.ArkUI';
+ import { WindowUtil } from '../common/utils/WindowUtil';
+ import { DisplayUtil } from '../common/utils/DisplayUtil';
++import { CommentViewModel } from './CommentViewModel';
+ 
+ const TAG: string = 'FoldStateVM';
+ 
+@@ -87,6 +88,15 @@
+   updateFoldState(foldStatus: display.FoldStatus): void {
+     this.currentFoldStatus = foldStatus;
+     this.isFolded = foldStatus === display.FoldStatus.FOLD_STATUS_FOLDED;
++    let commentVM: CommentViewModel = CommentViewModel.getInstance();
++    if (this.isFolded) {
++      commentVM.closeCommentSplit();
++      return;
++    }
++    if (commentVM.isCommentSheetShown) {
++      commentVM.isCommentSheetShown = false;
++      commentVM.showCommentSplit();
++    }
+   }
+ 
+   syncFoldState(): void {

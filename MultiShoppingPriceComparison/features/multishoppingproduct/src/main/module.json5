@@ -1,0 +1,10 @@
+{
+  "module": {
+    "name": "multishoppingproduct",
+    "type": "har",
+    "deviceTypes": [
+      "default",
+      "tablet",
+    ]
+  }
+}

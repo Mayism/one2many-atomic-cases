@@ -1,0 +1,80 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\HW\\.ohos\\config\\default_MultiShoppingPriceComparison-master_sexmi_ZvAIZLoZiNlVE0qXOUm2Do5s0Lynr5cqnRr20=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BD23DF09808218C15EA6F4AFCB07E48AF8404ECC525ACAF196725AC0DB3EE764177EE0FE50E9965",
+          "profile": "C:\\Users\\HW\\.ohos\\config\\default_MultiShoppingPriceComparison-master_sexmi_ZvAIZLoZiNlVE0qXOUm2Do5s0Lynr5cqnRr20=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\HW\\.ohos\\config\\default_MultiShoppingPriceComparison-master_sexmi_ZvAIZLoZiNlVE0qXOUm2Do5s0Lynr5cqnRr20=.p12",
+          "storePassword": "0000001B1D7679531A740F9887A16BE68246D4E724876EFFCF0B05E4D5DBDF2A281D2DB806AE8F4981968F"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "targetSdkVersion": "6.1.0(23)",
+        "compatibleSdkVersion": "6.0.2(22)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug",
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "multishoppingsample",
+      "srcPath": "./products/default",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "multishoppingbase",
+      "srcPath": "./common/multishoppingbase",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "multishoppingproduct",
+      "srcPath": "./features/multishoppingproduct"
+    },
+    {
+      "name": "multishoppingrecommend",
+      "srcPath": "./features/multishoppingrecommend"
+    },
+    {
+      "name": "multishoppingpay",
+      "srcPath": "./features/multishoppingpay"
+    }
+  ]
+}
