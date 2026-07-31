@@ -91,17 +91,7 @@ export struct Rooms {
                     bottom: 4,
                   })
                   .onClick(() => {
-                    if (!this.currentUser) {
-                      this.mainPathStack.pushPathByName(NavPathName.QUICK_LOGIN_PAGE, null, (popInfo: ESObject) => {
-                        this.currentUser = popInfo.result;
-                        AccountUtil.setUserId(popInfo.result);
-                        (this.getUIContext().getHostContext() as common.UIAbilityContext).eventHub.emit('reLogin',
-                          popInfo.result);
-                        Logger.info('quick login success');
-                      });
-                    } else {
-                      this.reserveRoom(roomTypeItem);
-                    }
+                    this.reserveRoom(roomTypeItem);
                   });
               }.width(Constants.FULL_SCREEN).justifyContent(FlexAlign.SpaceBetween);
             }.alignItems(HorizontalAlign.Start).width(Constants.FULL_SCREEN);

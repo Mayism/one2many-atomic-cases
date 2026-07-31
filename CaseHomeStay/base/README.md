@@ -19,15 +19,9 @@
 | 日历组件（calendar_select）           | 提供入住、离开日期选择的功能。                   | [使用指导](components/calendar_select/README.md)       |
 | 游记组件（travel_discovery）          | 提供游记浏览搜索、详情查看及评论等功能。              | [使用指导](components/travel_discovery/README.md)      |
 | 地图（点位选点）组件（travel_map）          | 提供地图展示能力，并支持地图定位和选点定制功能。          | [使用指导](components/travel_map/README.md)            |
-| 通用搜索组件（search）                  | 提供搜索栏、历史搜索、热门搜索、搜索自动补全、搜索结果展示等功能。 | [使用指导](components/search/README.md)                |
-| 通用登录组件（aggregated_login）        | 提供华为账号一键登录、微信登录及其他登录方式的聚合能力。      | [使用指导](components/aggregated_login/README.md)      |
 | 通用支付组件（aggregated_payment）      | 提供华为支付、支付宝、微信支付的聚合收银台能力。          | [使用指导](components/aggregated_payment/README.md)    |
-| 广告组件（aggregated_ads）            | 提供华为开屏广告展示能力。                     | [使用指导](components/aggregated_ads/README.md)        |
-| 通用分享组件（aggregated_share）        | 提供系统分享、QQ分享等聚合分享能力。               | [使用指导](components/aggregated_share/README.md)      |
 | 通用客服组件（customer_service_chat）   | 提供在线客服即时聊天功能。                     | [使用指导](components/customer_service_chat/README.md) |
 | 通用问题反馈组件（feedback）              | 提供意见反馈提交和反馈历史查看功能。                | [使用指导](components/feedback/README.md)              |
-| 通用应用内设置组件（app_setting）          | 提供关于、字体大小、隐私设置、退出登录等应用设置功能。       | [使用指导](components/app_setting/README.md)           |
-| 通用个人信息组件（collect_personal_info） | 提供表单化的个人信息采集与编辑功能。                | [使用指导](components/collect_personal_info/README.md) |
 | 通用地址管理组件（address_management）    | 提供收货地址列表展示、新增编辑及默认地址选择功能。         | [使用指导](components/address_management/README.md)    |
 | 通用拨号组件（dial_panel）              | 提供电话客服拨号面板功能。                     | [使用指导](components/dial_panel/README.md)            |
 | 通用图片预览组件（image_preview）         | 提供图片预览功能，支持手势缩放和动态照片播放。           | [使用指导](components/image_preview/README.md)         |
@@ -137,7 +131,6 @@ HomeStay
   |   |    |- model                               // 游记组件模型     
   |   |    |- pages                              
   |   |    |    PageDetail.ets                    // 游记详情页面
-  |   |    |    PageSearch.ets                    // 游记搜索页面
   |   |    |    PageWaterFlow.ets                 // 游记瀑布流页面
   |   |    └- utils                               // 日历工具类 
   |   |- travel_map/src/main/ets                  // 地图组件(har)
@@ -167,7 +160,6 @@ HomeStay
   |   |    |    IRequest.ets                      // 请求模型
   |   |    |    IResponse.ets                     // 返回模型
   |   |    |- pages                              
-  |   |    |    PageSearch.ets                    // 发现搜索页
   |   |    |    PageDetail.ets                    // 发现详情页
   |   |    |    PageWaterFlow.ets                 // 发现列表页
   |   |    └- util                                // 请求工具
@@ -189,7 +181,6 @@ HomeStay
   |   |    |- components                          // 抽离组件 
   |   |    |- model                               // class类型定义 
   |   |    |- pages                              
-  |   |    |    About.ets                         // 关于我们页
   |   |    |    AddGuest.ets                      // 添加旅客页
   |   |    |    CommodityOrderDetail.ets          // 商品订单详情页
   |   |    |    Complaint.ets                     // 反馈建议页
@@ -198,10 +189,8 @@ HomeStay
   |   |    |    OrderList.ets                     // 订单列表页
   |   |    |    OtherService.ets                  // 其他服务页
   |   |    |    Personal.ets                      // 我的页
-  |   |    |    PersonalInfo.ets                  // 个人信息页
   |   |    |    RoomOrderDetail.ets               // 住宿订单页
   |   |    |    PrivacyPolicyPage.ets             // 隐私政策页
-  |   |    |    QuickLoginPage.ets                // 住宿订单页
   |   |    |    TermsOfServicePage.ets            // 用户协议页
   |   |    └- viewmodel                           // 与页面一一对应的vm层    
   |   |- shop/src/main/ets                        // 商城模块(hsp)

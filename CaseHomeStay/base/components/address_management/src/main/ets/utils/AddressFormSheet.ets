@@ -55,7 +55,7 @@ export class AddressFormSheet {
       this.node = new ComponentContent(this.uiContext, wrapBuilder(buildAddressFormSheetPage), this.ctx);
       await this.uiContext.openBindSheet(this.node, {
         height: SheetSize.LARGE,
-        preferType: SheetType.CENTER,
+        preferType: SheetType.BOTTOM,
         showClose: false,
         enableOutsideInteractive: false,
         onWillDismiss: (action: DismissSheetAction) => {
@@ -63,7 +63,6 @@ export class AddressFormSheet {
         },
         onWillSpringBackWhenDismiss: (action: SpringBackAction) => this.ctx.onWillSpringBackWhenDismiss(action),
         backgroundColor: $r('sys.color.background_secondary'),
-        onTypeDidChange: (type: SheetType) => this.ctx.sheetType = type,
         keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY
       });
       return true;

@@ -4,7 +4,6 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { ToastDialog } from '@hw-agconnect/ui-toast';
 import { UtilLog } from '@hw-agconnect/util-log';
 import { CommonHeader } from 'component';
-import { SharePicker, ShareRecordData, ShareContentType } from 'aggregated_share';
 import { StatusFLAG } from '../constant/Index';
 import { CommonConstant, EventEmitName, PageRouteName } from '../constant/Index';
 import { CommentModel, FindModule, PostDetailModel } from '../model/Index';
@@ -66,22 +65,6 @@ export struct PageDetail {
     }).catch(() => {
       ToastDialog.showToast({ message: '请求失败，请联网重试' });
     });
-  }
-
-  private share() {
-    const imgList: string[] = this.data.images as string[];
-    const context = this.getUIContext().getHostContext()!;
-    const coverUrl = imgList.length ? handleImgSrc(context, imgList[0]) : '';
-
-    const record: ShareRecordData = {
-      title: this.data.title,
-      subTitle: this.data.content,
-      coverUrl: coverUrl,
-      shareType: ShareContentType.LINK,
-    };
-
-    const picker = new SharePicker(record);
-    picker.show(this.getUIContext());
   }
 
   onListChange() {
@@ -511,18 +494,6 @@ export struct PageDetail {
           }
         });
 
-        Column({ space: 2 }) {
-          Image($r('app.media.ic_public_share'))
-            .width(24)
-            .height(24)
-            .objectFit(ImageFit.Contain);
-          Text(handleCount(this.data.shareNum || 0))
-            .fontSize(10)
-            .fontColor($r('sys.color.font_primary'))
-            .fontWeight(400);
-        }.width(40).height(40).justifyContent(FlexAlign.Center).onClick(() => {
-          this.share();
-        });
       }
     }
     .width(CommonConstant.FULL_PERCENT)

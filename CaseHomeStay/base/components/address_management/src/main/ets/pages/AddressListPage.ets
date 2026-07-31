@@ -4,7 +4,7 @@ import { Api } from '../http/Api';
 import { AddressDTO } from '../models/AddressDTO';
 import { AddressFormSheet } from '../utils/AddressFormSheet';
 import { AddressVM } from '../viewmodels/AddressVM';
-import { AddressManagementOptions, BreakpointType } from '../common/CustomTypes';
+import { AddressManagementOptions } from '../common/CustomTypes';
 import { SimpleDialog } from '../utils/SimpleDialog';
 
 @ComponentV2
@@ -18,9 +18,6 @@ struct AddressListPage {
 
   @Local
   private isLoading: boolean = false;
-
-  @Local
-  private templateForWaterFlow: string = '1fr';
 
   private uiContext: UIContext = this.getUIContext();
 
@@ -70,16 +67,6 @@ struct AddressListPage {
     NavDestination() {
       Column() {
         this.buildTitleBar()
-        GridRow({ breakpoints: { value: [ '320vp', '600vp', '840vp' ] } })
-          .onBreakpointChange((breakpoints: string) => {
-            if (breakpoints === BreakpointType.XS || breakpoints === BreakpointType.SM) {
-              this.templateForWaterFlow = '1fr';
-            } else if (breakpoints === BreakpointType.MD) {
-              this.templateForWaterFlow = '1fr '.repeat(2);
-            } else {
-              this.templateForWaterFlow = '1fr '.repeat(3);
-            }
-          })
         Stack() {
           Column() {
             if (!this.isInitializing) {
@@ -276,7 +263,7 @@ struct AddressListPage {
     }
     .width('100%')
     .height('100%')
-    .columnsTemplate(this.templateForWaterFlow)
+    .columnsTemplate('1fr')
     .columnsGap('12vp')
     .padding({ left: 16, right: 16 })
     .scrollBar(BarState.Off)

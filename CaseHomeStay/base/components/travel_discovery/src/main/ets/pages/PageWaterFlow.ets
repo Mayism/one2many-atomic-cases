@@ -19,7 +19,6 @@ export struct PageGround {
   @Local currentIndex: number = 0;
   @Local curPageNum: number = 1;
   @Local list: CardDataSource = new CardDataSource();
-  @Local breakpoint: string = 'sm';
   @Param @Require isShowBack: boolean;
   private scroller: Scroller = new Scroller();
   private pullConfig: PullToRefreshConfigurator = new PullToRefreshConfigurator();
@@ -174,8 +173,6 @@ export struct PageGround {
     Column() {
       CommonHeader({
         title: '发现',
-        icon: $r('app.media.ic_public_input_search'),
-        iconClick: () => {}
       });
       Column() {
         this.buildTabBar();

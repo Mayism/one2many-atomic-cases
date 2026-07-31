@@ -70,8 +70,8 @@ export struct DialPanelSheet {
            *
            * 直接使用 (320 - 标题栏 - 拨号按钮 - 取消按钮) 计算居中布局下的具体高度
            */
-          .height(this.content.sheetType === SheetType.BOTTOM ? 'auto' : 320 - 64 - 52 - 52)
-          .padding(this.content.sheetType === SheetType.BOTTOM ? { top: 8, bottom: 24 } : {})
+          .height('auto')
+          .padding({ top: 8, bottom: 24 })
           .justifyContent(FlexAlign.Center)
           /**
            * 拨号按钮
@@ -104,16 +104,15 @@ export struct DialPanelSheet {
             .onClick(() => this.content.onWillDismiss(DismissReason.CLOSE_BUTTON))
         }
         .width('100%')
-        .height(this.content.sheetType === SheetType.BOTTOM ? 'auto' : 320 - 64)
+        .height('auto')
         .padding({ right: 16, left: 16 })
       }
       /**
        * 模态页面中不推荐使用百分比约束高度，需使用具体 VP 或 PX 值
        */
-      .constraintSize(this.content.sheetType === SheetType.BOTTOM ?
-        { maxHeight: `calc(${this.listener.windowSize.height}px - ${this.listener.avoidArea.top}px - 8vp - 64vp)` } :
-        { maxHeight: `calc(${this.listener.windowSize.height * 0.8}px - 64vp)` }
-      )
+      .constraintSize({
+        maxHeight: `calc(${this.listener.windowSize.height}px - ${this.listener.avoidArea.top}px - 8vp - 64vp)`
+      })
       .edgeEffect(EdgeEffect.Spring)
       .scrollBar(BarState.Off)
     }

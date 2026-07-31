@@ -17,8 +17,6 @@ struct FeedbackSubmitPage {
   @Local
   private isSubmitting: boolean = false;
   @Local
-  private breakpoint: string = 'sm';
-  @Local
   private form: FeedbackFormVM = new FeedbackFormVM();
   private imagePreviewer: ImagePreviewer = new ImagePreviewer(this.uiContext);
   @Local
@@ -358,7 +356,7 @@ struct FeedbackSubmitPage {
     }
     .width('100%')
     .height(56)
-      .padding({ left: 16, right: 16 })
+    .padding({ left: 16, right: 16 })
     .margin({ top: this.windowTopHeight })
   }
 }

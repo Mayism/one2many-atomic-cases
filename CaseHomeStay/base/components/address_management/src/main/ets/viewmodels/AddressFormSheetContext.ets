@@ -18,9 +18,6 @@ export class AddressFormSheetContext {
   public isOpen: boolean = false;
 
   @Trace
-  public sheetType: SheetType = SheetType.BOTTOM;
-
-  @Trace
   public onWillSpringBackWhenDismiss: Callback<SpringBackAction> = (action: SpringBackAction) => action.springBack();
 
   @Trace

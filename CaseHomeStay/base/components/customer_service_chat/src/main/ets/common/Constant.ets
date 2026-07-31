@@ -16,7 +16,6 @@ export class Constants {
   static readonly ICON_SIZE: number = 24;
   static readonly AVATAR_TOP: number = 28;
   static readonly CIRCLE_BUTTON_SIZE: number = 48;
-  static readonly CIRCLE_BUTTON_SIZE_LG: number = 64;
   static readonly MIC_SIZE: number = 32;
   static readonly BUTTON_SIZE: number = 72;
   static readonly MIC_BUTTON_SIZE: number = 54;
@@ -36,7 +35,6 @@ export class Constants {
   static readonly SPACE_M: number = 12;
   static readonly SPACE_L: number = 14;
   static readonly SPACE_XL: number = 16;
-  static readonly SPACE_TWENTY: number = 20;
   static readonly SPACE_VOICE_CIRCLE: number = 32;
   // Percent
   static readonly FULL_PERCENT: string = '100%';

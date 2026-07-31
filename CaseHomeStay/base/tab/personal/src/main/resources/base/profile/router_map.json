@@ -1,14 +1,6 @@
 {
   "routerMap": [
     {
-      "name": "About",
-      "pageSourceFile": "src/main/ets/pages/About.ets",
-      "buildFunction": "AboutBuilder",
-      "data": {
-        "description": "this is About"
-      }
-    },
-    {
       "name": "Personal",
       "pageSourceFile": "src/main/ets/pages/Personal.ets",
       "buildFunction": "PersonalBuilder",
@@ -16,15 +8,6 @@
         "description": "this is Personal"
       }
     },
-    {
-      "name": "PersonalInfo",
-      "pageSourceFile": "src/main/ets/pages/PersonalInfo.ets",
-      "buildFunction": "PersonalInfoBuilder",
-      "data": {
-        "description": "this is PersonalInfo"
-      }
-    },
-
     {
       "name": "Customer",
       "pageSourceFile": "src/main/ets/pages/Customer.ets",
@@ -66,14 +49,6 @@
       }
     },
     {
-      "name": "QuickLoginPage",
-      "pageSourceFile": "src/main/ets/pages/QuickLoginPage.ets",
-      "buildFunction": "QuickLoginPageBuilder",
-      "data": {
-        "description": ""
-      }
-    },
-{
       "name": "MyFavorites",
       "pageSourceFile": "src/main/ets/pages/MyFavorites.ets",
       "buildFunction": "MyFavoritesBuilder",

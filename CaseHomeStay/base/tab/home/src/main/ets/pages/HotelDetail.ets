@@ -150,20 +150,10 @@ export struct HotelDetail {
               .borderRadius($r('sys.float.corner_radius_level10'))
               .margin({ top: 8, bottom:  16 })
               .onClick(() => {
-                if (!this.currentUser) {
-                  this.mainPathStack.pushPathByName(NavPathName.QUICK_LOGIN_PAGE, null, (popInfo: ESObject) => {
-                    this.currentUser = popInfo.result;
-                    AccountUtil.setUserId(popInfo.result);
-                    (this.getUIContext().getHostContext() as common.UIAbilityContext).eventHub.emit('reLogin',
-                      popInfo.result);
-                    Logger.info('quick login success');
-                  });
-                } else {
-                  this.mainPathStack.pushPathByName(NavPathName.RESERVE, {
-                    source: 'HotelDetail',
-                    data: this.roomType,
-                  } as EnhancedSource);
-                }
+                this.mainPathStack.pushPathByName(NavPathName.RESERVE, {
+                  source: 'HotelDetail',
+                  data: this.roomType,
+                } as EnhancedSource);
               })
           }
           .width(Constants.FULL_SCREEN)

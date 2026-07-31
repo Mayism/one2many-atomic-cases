@@ -30,7 +30,6 @@ export struct Home {
   @Local isShow: boolean = false;
   @Local showIndex: number = 0;
   @Local currentUser: string | undefined = AccountUtil.getUserId();
-  @Local breakpoint: string = 'sm';
   @Consumer('homeTabIndex') homeTabIndex: number = 0;
   @Consumer('mainPathStack') mainPathStack: NavPathStack = new NavPathStack();
 
@@ -123,21 +122,10 @@ export struct Home {
             bottom: 4,
           })
           .onClick(() => {
-            let currentUser = AccountUtil.getUserId();
-            if (!currentUser) {
-              this.mainPathStack.pushPathByName(NavPathName.QUICK_LOGIN_PAGE, null, (popInfo: ESObject) => {
-                this.currentUser = popInfo.result;
-                AccountUtil.setUserId(popInfo.result);
-                (this.getUIContext().getHostContext() as common.UIAbilityContext).eventHub.emit('reLogin',
-                  popInfo.result);
-                Logger.info('quick login success');
-              });
-            } else {
-              this.mainPathStack.pushPathByName(NavPathName.RESERVE, {
-                source: 'HotelDetail',
-                data: item,
-              } as EnhancedSource);
-            }
+            this.mainPathStack.pushPathByName(NavPathName.RESERVE, {
+              source: 'HotelDetail',
+              data: item,
+            } as EnhancedSource);
           });
       }.width(Constants.FULL_SCREEN).justifyContent(FlexAlign.SpaceBetween);
     }

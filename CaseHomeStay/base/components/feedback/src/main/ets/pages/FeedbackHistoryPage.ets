@@ -14,8 +14,6 @@ struct FeedbackHistoryPage {
   @Local
   private isInitializing: boolean = true;
   @Local
-  private breakpoint: string = 'sm';
-  @Local
   private selectedCardId: string = '';
   private readonly TITLE_BAR_HEIGHT: number = 56;
   private navPathStack: NavPathStack = new NavPathStack();

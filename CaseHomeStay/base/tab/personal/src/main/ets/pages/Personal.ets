@@ -1,12 +1,12 @@
 import { common } from '@kit.AbilityKit';
-import { Constants, NavPathName, OtherTabNavModel } from 'constant';
+import { Constants, NavPathName } from 'constant';
 import { OrderParam, PersonalInfo } from 'type';
 import { CommonHeader } from 'component';
 import { AccountUtil } from 'util';
 import { goToAddressListPage } from 'address_management';
 import { DialPanel } from 'dial_panel';
 import { PersonalInfoVM } from '../viewmodel/PersonalInfoVM';
-import { PersonalPopInfo, TenantInfo } from '../model/Index';
+import { TenantInfo } from '../model/Index';
 
 interface MenuItem {
   title: string;
@@ -96,35 +96,7 @@ export struct Personal {
         this.mainPathStack.pushPathByName('FeedbackSubmitPage', null);
       }
     },
-    {
-      title: '设置',
-      icon: $r('app.media.icon_setting'),
-      action: () => {
-        this.mainPathStack.pushPathByName(NavPathName.ABOUT, null, (popInfo: ESObject) => {
-          const result = popInfo.result as PersonalPopInfo;
-          if (result && result.type === 1) {
-            this.personalInfo.avatar = '';
-            this.personalInfo.nickName = '';
-            this.personalInfo.phone = '';
-            this.userId = '';
-          }
-        });
-      }
-    },
   ];
-
-  routeByIndex(value: number) {
-    const navItem = Constants.OTHER_NAV_TABLE.find((item: OtherTabNavModel) => item.index === value);
-    const onPopCallback = (popInfo: ESObject) => {
-      const result = popInfo.result as PersonalPopInfo;
-      if (result) {
-        this.personalInfo.avatar = result.avatar ? result.avatar : this.personalInfo.avatar;
-        this.personalInfo.nickName = result.nickname ? result.nickname : this.personalInfo.nickName;
-        this.userId = (result.type === 0 ? this.userId : '');
-      }
-    };
-    this.mainPathStack.pushPathByName(navItem?.page, null, onPopCallback);
-  }
 
   aboutToDisappear(): void {
     this.context.eventHub.off('reLogin');
@@ -209,30 +181,9 @@ export struct Personal {
         .alignItems(HorizontalAlign.Start)
         .justifyContent(FlexAlign.SpaceAround);
 
-        Image($r('app.media.icon_direction_right_small'))
-          .width(12)
-          .height(24);
       }
       .width(Constants.FULL_SCREEN)
       .alignItems(VerticalAlign.Center)
-      .onClick(() => {
-        if (!this.userId) {
-          this.mainPathStack.pushPathByName(NavPathName.QUICK_LOGIN_PAGE, null, (popInfo: ESObject) => {
-            this.personalInfo.avatar = this.personalInfo.avatar ? this.personalInfo.avatar : $r('app.media.avatar');
-            this.personalInfo.nickName = this.personalInfo.nickName ? this.personalInfo.nickName : '华为用户';
-            this.userId = popInfo.result;
-          });
-        } else {
-          this.mainPathStack.pushPathByName(NavPathName.PERSONAL_INFO, null, (popInfo: ESObject) => {
-            const result = popInfo.result as PersonalPopInfo;
-            if (result) {
-              this.personalInfo.avatar = result.avatar ? result.avatar : this.personalInfo.avatar;
-              this.personalInfo.nickName = result.nickname ? result.nickname : this.personalInfo.nickName;
-              this.userId = (result.type === 0 ? this.userId : '');
-            }
-          });
-        }
-      });
     }
     .width(Constants.FULL_SCREEN)
     .padding(12)

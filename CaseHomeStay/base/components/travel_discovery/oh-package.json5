@@ -9,7 +9,6 @@
     "@ohos/axios": 'latest',
     "@ohos/pulltorefresh": "2.1.0",
     "@hw-agconnect/util-log": "^1.0.0",
-    "component": "file:../../common/component",
-    "aggregated_share": "file:../aggregated_share"
+    "component": "file:../../common/component"
   }
 }

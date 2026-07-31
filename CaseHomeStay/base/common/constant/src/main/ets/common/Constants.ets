@@ -51,7 +51,6 @@ export enum OrderTabBarType {
 export enum NavPathName {
   RESERVE = 'Reserve',
   PURCHASE = 'Purchase',
-  QUICK_LOGIN_PAGE = 'QuickLoginPage',
   COMMODITY_DETAIL = 'CommodityDetail',
   ADD_GUEST = 'AddGuest',
   COMMODITY_LIST = 'CommodityList',
@@ -63,13 +62,11 @@ export enum NavPathName {
   TERMS_OF_SERVICE_PAGE = 'TermsOfServicePage',
   PRIVACY_POLICY_PAGE = 'PrivacyPolicyPage',
   ORDER_LIST = 'OrderList',
-  PERSONAL_INFO = 'PersonalInfo',
   GUESTS = 'Guests',
   HOTEL = 'Hotel',
   HOTEL_HOME = 'HotelHome',
   MY_FAVORITES = 'MyFavorites',
   BROWSE_HISTORY = 'BrowseHistory',
-  ABOUT = 'About',
 }
 
 export class Constants {
@@ -98,14 +95,6 @@ export class Constants {
     {
       index: 2,
       page: 'FeedbackSubmitPage',
-    },
-    {
-      index: 3,
-      page: 'About',
-    },
-    {
-      index: 4,
-      page: 'PersonalInfo',
     },
   ];
   static readonly commodityFeatureTab: Array<CommodityFeatureModel> = [

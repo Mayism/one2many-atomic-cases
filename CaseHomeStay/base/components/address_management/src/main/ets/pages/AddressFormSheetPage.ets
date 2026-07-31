@@ -222,9 +222,7 @@ export struct AddressFormSheetPage {
             .opacity(this.isSelectingAddress ? 0.4 : 1)
             .onClick(() => this.handleSelectAddress())
           }
-          .padding(this.ctx.sheetType === SheetType.BOTTOM ?
-            { bottom: this.listener.avoidArea.bottom + 'px' } : {}
-          )
+          .padding({ bottom: this.listener.avoidArea.bottom + 'px' })
         }
         .constraintSize({ minHeight: '100%' })
         .justifyContent(FlexAlign.SpaceBetween)
@@ -323,7 +321,7 @@ export struct AddressFormSheetPage {
       Column() {
         TextArea({ text: this.clipboardText, placeholder: '粘贴联系人姓名、手机号、地址，可快速填写地址信息' })
           .width('100%')
-          .constraintSize(this.ctx.sheetType === SheetType.BOTTOM ? { minHeight: 80 } : { minHeight: 45 })
+          .constraintSize({ minHeight: 80 })
           .placeholderColor($r('sys.color.font_secondary'))
           .placeholderFont({ size: $r('sys.float.Body_L'), weight: FontWeight.Regular })
           .fontColor($r('sys.color.font_primary'))

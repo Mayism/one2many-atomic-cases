@@ -62,3 +62,4 @@ export const BAR_LIST: BarModel[] = [
     value: QueryTravelogueListType.HOT,
   },
 ];
+

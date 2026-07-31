@@ -62,10 +62,6 @@ export struct ChatView {
             this.vm.loadHistoryMessage();
           })
       .layoutWeight(1)
-      .onSizeChange((_, newSize) => {
-        this.vm.containerWidth = newSize.width as number;
-        this.vm.calculateWidth();
-      })
       .onClick(() => {
         this.vm.closeAll();
       })

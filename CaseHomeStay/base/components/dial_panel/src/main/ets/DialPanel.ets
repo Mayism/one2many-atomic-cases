@@ -108,12 +108,11 @@ export class DialPanel {
       await this.uiContext.openBindSheet(this.node, {
         height: SheetSize.FIT_CONTENT,
         showClose: false,
-        preferType: SheetType.CENTER,
+        preferType: SheetType.BOTTOM,
         enableOutsideInteractive: false,
         onWillDismiss: (action: DismissSheetAction) => this.content.onWillDismiss(action.reason),
         onWillSpringBackWhenDismiss: (action: SpringBackAction) => this.content.onWillSpringBackWhenDismiss(action),
-        backgroundColor: $r('sys.color.comp_background_primary'),
-        onTypeDidChange: (type: SheetType) => this.content.sheetType = type
+        backgroundColor: $r('sys.color.comp_background_primary')
       });
       return true;
     } catch {

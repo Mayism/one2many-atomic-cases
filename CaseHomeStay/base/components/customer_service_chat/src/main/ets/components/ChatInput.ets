@@ -25,24 +25,21 @@ export struct ChatInput {
   @Computed
   get expandPadding() {
     const totalItems = this.additionalFeatureItems.length + this.countShowValues;
-    const threshold = this.vm.breakpoint === 'sm' ? 4 : 8;
-    return totalItems > threshold ? Constants.PADDING_EXPEND_SMALL : Constants.PADDING_EXPEND_BIG;
+    return totalItems > 4 ? Constants.PADDING_EXPEND_SMALL : Constants.PADDING_EXPEND_BIG;
   }
 
   @Computed
   get isNeedIndicator() {
     const totalItems = this.additionalFeatureItems.length + this.countShowValues;
-    const threshold = this.vm.breakpoint === 'sm' ? 8 : 16;
-    return totalItems > threshold;
+    return totalItems > 8;
   }
 
   @Computed
   get featuresHeight() {
     const totalItems = this.additionalFeatureItems.length + this.countShowValues;
-    const showThreshold = this.vm.breakpoint === 'sm' ? 4 : 8;
 
     // 如果项目数不超过显示阈值，用基础高度
-    if (totalItems <= showThreshold) {
+    if (totalItems <= 4) {
       return Constants.EXPAND_ITEM_HEIGHT + 2 * this.expandPadding;
     }
 
@@ -54,13 +51,12 @@ export struct ChatInput {
   @Computed
   get swiperFeatures() {
     let swiperFeatures: FeatureItemConfig[][] = [];
-    const isSmBreakpoint = this.vm.breakpoint === 'sm';
     // 第一个列表
-    const firstListSize = isSmBreakpoint ? (8 - this.countShowValues) : (16 - this.countShowValues);
+    const firstListSize = 8 - this.countShowValues;
     const firstChunk = this.additionalFeatureItems.slice(0, firstListSize);
     swiperFeatures.push(firstChunk);
     // 计算其他列表的容量
-    const otherListSize = isSmBreakpoint ? 8 : 16;
+    const otherListSize = 8;
     let remainingItems = this.additionalFeatureItems.slice(firstListSize);
     while (remainingItems.length > 0) {
       const chunk = remainingItems.slice(0, otherListSize);
@@ -68,28 +64,6 @@ export struct ChatInput {
       remainingItems = remainingItems.slice(otherListSize);
     }
     return swiperFeatures;
-  }
-
-  expandOffset(index: number, isFirst: boolean = true) {
-    if (['sm', 'md'].includes(this.vm.breakpoint)) {
-      return 0;
-    }
-    if (((this.countShowValues === 0) && (index === 0)) || (index === 0 && !isFirst)) {
-      return 2;
-    }
-    if (isFirst) {
-      return index === (8 - this.countShowValues) ? 4 : 0;
-    }
-    return (index % 8 === 0) && (index % 16 !== 0) ? 4 : 0;
-  }
-
-  isFixedHeight(length: number) {
-    if ((this.vm.breakpoint === 'sm') && (length % 8 !== 0)) {
-      return true;
-    } else if (['md', 'lg', 'xl'].includes(this.vm.breakpoint) && (length % 16 !== 0)) {
-      return true;
-    }
-    return false;
   }
 
   aboutToAppear(): void {
@@ -211,7 +185,7 @@ export struct ChatInput {
         this.buttonCircleBuilder('清除', $r('sys.color.font_secondary'), false)
       }
 
-      Column({ space: ['lg', 'xl'].includes(this.vm.breakpoint) ? Constants.SPACE_TWENTY : Constants.SPACE_M }) {
+      Column({ space: Constants.SPACE_M }) {
         Stack({ alignContent: Alignment.Center }) {
           Circle({ width: Constants.MIC_CIRCLE_SIZE, height: Constants.MIC_CIRCLE_SIZE })
             .fill('#DAE7FE')
@@ -277,9 +251,8 @@ export struct ChatInput {
       .fontColor(color)
       .fontSize($r('sys.float.Body_M'))
       .fontWeight(FontWeight.Medium)
-      .width(['lg', 'xl'].includes(this.vm.breakpoint) ? Constants.CIRCLE_BUTTON_SIZE_LG : Constants.CIRCLE_BUTTON_SIZE)
-      .height(['lg', 'xl'].includes(this.vm.breakpoint) ? Constants.CIRCLE_BUTTON_SIZE_LG :
-        Constants.CIRCLE_BUTTON_SIZE)
+      .width(Constants.CIRCLE_BUTTON_SIZE)
+      .height(Constants.CIRCLE_BUTTON_SIZE)
       .padding({ left: Constants.PADDING_TEN, right: Constants.PADDING_TEN })
       .backgroundColor($r('sys.color.comp_background_list_card'))
       .onClick(() => {
@@ -295,52 +268,68 @@ export struct ChatInput {
   expandMoreBuilder() {
 
     Swiper() {
-      Flex({ wrap: FlexWrap.Wrap }) {
+      Grid() {
         if (this.featureSwitch.showCamera ?? true) {
-          FeatureItem({
+          GridItem() {
+            FeatureItem({
               icon: $r('sys.symbol.camera_fill'),
               label: '拍照',
               onItemClick: this.vm.onCameraIconClick,
-          })
+            })
+          }
         }
 
         if (this.featureSwitch.showPicture ?? true) {
-          FeatureItem({
+          GridItem() {
+            FeatureItem({
               icon: $r('sys.symbol.picture_fill'),
               label: '图片',
               onItemClick: this.vm.onPictureIconClick,
-          })
+            })
+          }
         }
 
         if (this.featureSwitch.showLocation ?? true) {
-          FeatureItem({
+          GridItem() {
+            FeatureItem({
               icon: $r('sys.symbol.local_fill'),
               label: '位置',
               onItemClick: this.vm.onLocationIconClick,
-          })
+            })
+          }
         }
 
         ForEach(this.swiperFeatures[0], (item: FeatureItemConfig) => {
-          FeatureItem({
+          GridItem() {
+            FeatureItem({
               icon: item.icon,
               label: item.label,
               isSymbolGraph: item.isSymbolGraph,
               onItemClick: item.onClick,
-          })
+            })
+          }
         }, (listItem: FeatureItemConfig) => JSON.stringify(listItem.label))
       }
+      .columnsTemplate('1fr 1fr 1fr 1fr')
+      .columnsGap(Constants.SPACE_S)
+      .rowsGap(Constants.SPACE_S)
 
       ForEach(this.swiperFeatures.slice(1), (perSwiperItem: FeatureItemConfig[]) => {
-        Flex({ wrap: FlexWrap.Wrap }) {
+        Grid() {
           ForEach(perSwiperItem, (item: FeatureItemConfig) => {
-            FeatureItem({
+            GridItem() {
+              FeatureItem({
                 icon: item.icon,
                 label: item.label,
                 isSymbolGraph: item.isSymbolGraph,
                 onItemClick: item.onClick,
-            })
+              })
+            }
           }, (listItem: FeatureItemConfig) => JSON.stringify(listItem.label))
         }
+        .columnsTemplate('1fr 1fr 1fr 1fr')
+        .columnsGap(Constants.SPACE_S)
+        .rowsGap(Constants.SPACE_S)
       }, (perSwiperItem: FeatureItemConfig[]) => JSON.stringify(perSwiperItem[0].label))
     }
     .loop(false)

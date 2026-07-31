@@ -6,15 +6,6 @@ export enum Operation {
   EDIT
 }
 
-export enum BreakpointType {
-  XS = 'xs',
-  SM = 'sm',
-  MD = 'md',
-  LG = 'lg',
-  XL = 'xl',
-  XXL = 'xxl'
-}
-
 export enum ShippingAddressErrorCode {
   INTERNAL_ERROR = 1008100001,
   NETWORK_ERROR = 1008100002,

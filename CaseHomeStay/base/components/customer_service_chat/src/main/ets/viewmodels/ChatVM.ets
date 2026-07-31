@@ -23,7 +23,6 @@ import { FileUtils } from '../utils/FileUtil';
 @ObservedV2
 export class ChatVM {
   private static _instance: ChatVM | null;
-  @Trace breakpoint: string = 'sm';
   @Trace messageList: MessageModel[] = [];
   @Trace isRefreshing: boolean = false;
   // 是否语音模式
@@ -39,8 +38,6 @@ export class ChatVM {
   @Trace windowModel: WindowModel = AppStorageV2.connect(WindowModel, () => new WindowModel())!;
   @Trace keyboardPadding: number = 0;
   @Trace isKeyboard: boolean = false;
-  @Trace locationWidth: number = 0;
-  @Trace containerWidth: number = 0;
   // 临时识别结果
   private tempSpeechText: string = '';
   speechRecognizer: SpeechRecognizer = new SpeechRecognizer();
@@ -274,7 +271,4 @@ export class ChatVM {
     this.isExpand = false;
   }
 
-  calculateWidth() {
-    this.locationWidth = this.containerWidth / 2;
-  }
 }

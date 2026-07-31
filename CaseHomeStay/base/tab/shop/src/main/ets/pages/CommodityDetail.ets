@@ -142,23 +142,12 @@ export struct CommodityDetail {
           .fontColor($r('sys.color.font_on_primary'))
           .fontWeight(FontWeight.Medium)
           .onClick(() => {
-            if (!this.currentUser) {
-              this.isShow = false;
-              this.mainPathStack.pushPathByName(NavPathName.QUICK_LOGIN_PAGE, null, (popInfo: ESObject) => {
-                this.currentUser = popInfo.result;
-                AccountUtil.setUserId(popInfo.result);
-                this.getUIContext().getHostContext()?.eventHub.emit('reLogin',
-                  popInfo.result);
-                Logger.info('quick login success');
-              });
-            } else {
               if (this.selectedSfc.length === 0) {
                 ToastDialog.showToast({ message: '请先选择产品规格' });
               } else {
                 this.isShow = false;
                 this.purchase();
               }
-            }
           });
       }.width(Constants.FULL_SCREEN)
       .padding({ left: 16, right: 16, bottom: 36 });

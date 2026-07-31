@@ -16,9 +16,6 @@ export class DialPanelContentVM {
   public isAutoClosePanel: boolean = true;
 
   @Trace
-  public sheetType: SheetType = SheetType.BOTTOM;
-
-  @Trace
   public onMakeCall: AsyncCallback<void> = () => {};
 
   @Trace

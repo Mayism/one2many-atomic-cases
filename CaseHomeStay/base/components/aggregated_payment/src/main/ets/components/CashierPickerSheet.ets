@@ -1,89 +1,13 @@
-import { window } from '@kit.ArkUI';
-import { common } from '@kit.AbilityKit';
-
 import { CashierPickerContentVM } from '../viewmodels/CashierPickerContentVM';
-import { PaymentType, WidthBreakpoint, HeightBreakpoint } from '../common/CustomTypes';
+import { PaymentType } from '../common/CustomTypes';
 
 @ComponentV2
 export struct CashierPickerSheet {
   @Require @Param
   public content: CashierPickerContentVM;
-  @Local
-  private heightBreakpoint: HeightBreakpoint = HeightBreakpoint.SM;
-  @Local
-  private widthBreakpoint: WidthBreakpoint = WidthBreakpoint.SM;
-
-  @Computed
-  private get isCenterLayout(): boolean {
-    if (this.heightBreakpoint === HeightBreakpoint.XS) {
-      return false;
-    }
-    return this.widthBreakpoint !== WidthBreakpoint.XS && this.widthBreakpoint !== WidthBreakpoint.SM;
-  }
-
-  @Computed
-  private get sheetWidth(): Length {
-    if (this.widthBreakpoint === WidthBreakpoint.XS || this.widthBreakpoint === WidthBreakpoint.SM) {
-      return '100%';
-    } else {
-      return '480vp';
-    }
-  }
-
-  private mainWindow: window.Window | null = null;
-  private updateHeightBreakpoint: Callback<Size> = (size: Size) => {
-    const ratio: number = size.height / size.width;
-    if (ratio < 0.5) {
-      this.heightBreakpoint = HeightBreakpoint.XS;
-    } else {
-      this.heightBreakpoint = HeightBreakpoint.SM;
-    }
-  };
-
-  public aboutToAppear(): void {
-    try {
-      const ctx: common.UIAbilityContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      if (ctx) {
-        this.mainWindow = ctx.windowStage.getMainWindowSync();
-        const properties: window.WindowProperties = this.mainWindow.getWindowProperties();
-        this.updateHeightBreakpoint({
-          width: properties.windowRect.width,
-          height: properties.windowRect.height,
-        });
-      }
-      this.mainWindow?.on('windowSizeChange', this.updateHeightBreakpoint);
-    } catch (err) {
-
-    }
-
-  }
-
-  public aboutToDisappear(): void {
-    try {
-      this.mainWindow?.off('windowSizeChange', this.updateHeightBreakpoint);
-    } catch (err) {
-
-    }
-  }
-
   public build(): void {
-    Stack({ alignContent: this.isCenterLayout ? Alignment.Center : Alignment.Bottom }) {
+    Stack({ alignContent: Alignment.Bottom }) {
       if (this.content.isOpen) {
-        /**
-         * 宽度断点监听触发组件
-         */
-        GridRow({ breakpoints: { value: ['320vp', '600vp', '840vp'] } })
-          .onBreakpointChange((breakpoints: string) => {
-            if (breakpoints === WidthBreakpoint.XS) {
-              this.widthBreakpoint = WidthBreakpoint.XS;
-            } else if (breakpoints === WidthBreakpoint.SM) {
-              this.widthBreakpoint = WidthBreakpoint.SM;
-            } else if (breakpoints === WidthBreakpoint.MD) {
-              this.widthBreakpoint = WidthBreakpoint.MD;
-            } else {
-              this.widthBreakpoint = WidthBreakpoint.LG;
-            }
-          })
         /**
          * 模态窗遮罩蒙层，以透明度渐变方式转场，被点击时回调 willDismiss()，交互类型为 TOUCH_OUTSIDE
          */
@@ -160,7 +84,7 @@ export struct CashierPickerSheet {
           }
           .width('100%')
           /**
-           * 智慧多窗适配，滚动区高度随自身内容动态变化，尽可能直接呈现全部内容
+           * 滚动区高度随自身内容动态变化，尽可能直接呈现全部内容
            *
            * 滚动区最大高度：
            * 1. 居中类模态窗 -> 当前窗口高度(90%) - 模态窗标题栏高度 - 付款按钮区域高度 + 1px像素延伸
@@ -168,11 +92,7 @@ export struct CashierPickerSheet {
            *
            * 像素取整：延伸 1px，影响可忽略不记，但其可以在某些特定缩放场景中起到向上取整的作用，保证 SafeAreaEdge.BOTTOM 生效
            */
-          .constraintSize(
-            this.isCenterLayout ?
-              { maxHeight: 'calc(90% - 56vp - 56vp + 1px)' } :
-              { maxHeight: 'calc(100% - 56vp - 56vp - 8vp + 1px)' },
-          )
+          .constraintSize({ maxHeight: 'calc(100% - 56vp - 56vp - 8vp + 1px)' })
           .edgeEffect(EdgeEffect.Spring)
           .scrollBar(BarState.Off)
 
@@ -187,8 +107,8 @@ export struct CashierPickerSheet {
           .width('100%')
           .padding({ bottom: 36, left: 16, right: 16 })
         }
-        .width(this.sheetWidth)
-        .borderRadius(this.isCenterLayout ? 32 : { topLeft: 32, topRight: 32 })
+        .width('100%')
+        .borderRadius({ topLeft: 32, topRight: 32 })
         .backgroundColor($r('sys.color.background_secondary'))
         .transition(TransitionEffect.asymmetric(
           TransitionEffect.move(TransitionEdge.BOTTOM).animation({
