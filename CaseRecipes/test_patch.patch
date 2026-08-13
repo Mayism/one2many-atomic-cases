@@ -1,0 +1,745 @@
+diff --git a/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets b/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
+new file mode 100644
+index 0000000..1abf293
+--- /dev/null
++++ b/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
+@@ -0,0 +1,250 @@
++import { beforeAll, describe, expect, it } from '@ohos/hypium';
++import { MatchPattern, ON } from '@kit.TestKit';
++import { hilog } from '@kit.PerformanceAnalysisKit';
++import { TestHelper } from './TestHelper';
++
++const driver = TestHelper.driver;
++const WAIT_TIME: number = 5000;
++
++async function enterMainPage(): Promise<void> {
++  await driver.waitForComponent(ON.id('home_banner_swiper'), 10000);
++}
++
++async function goTab(tabIndex: number, readyId: string): Promise<void> {
++  const tab = await driver.waitForComponent(ON.id(`main_tab_${tabIndex}`), WAIT_TIME);
++  if (!tab) {
++    expect().assertFail();
++    return;
++  }
++  await tab.click();
++  const readyComponent = await driver.waitForComponent(ON.id(readyId), WAIT_TIME);
++  if (!readyComponent) {
++    expect().assertFail();
++    return;
++  }
++}
++
++async function openSearch(): Promise<void> {
++  const currentSearchInput = await driver.waitForComponent(ON.id('search_keyword_input'), 300);
++  if (currentSearchInput) {
++    return;
++  }
++  await goTab(0, 'home_banner_swiper');
++  const wideEntry = await driver.waitForComponent(ON.id('home_search_entry_wide'), 500);
++  if (wideEntry) {
++    await wideEntry.click();
++  } else {
++    const compactEntry = await driver.waitForComponent(ON.id('home_search_entry'), WAIT_TIME);
++    if (!compactEntry) {
++      expect().assertFail();
++      return;
++    }
++    await compactEntry.click();
++  }
++  const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++  if (!searchInput) {
++    expect().assertFail();
++    return;
++  }
++}
++
++async function dismissWideSearchKeyboard(searchEntryId: string, readyId: string): Promise<void> {
++  const wideSearchEntry = await driver.waitForComponent(ON.id(searchEntryId), 500);
++  if (!wideSearchEntry || !await wideSearchEntry.isFocused()) {
++    return;
++  }
++  await driver.pressBack();
++  await driver.delayMs(500);
++  const readyComponent = await driver.waitForComponent(ON.id(readyId), WAIT_TIME);
++  if (!readyComponent) {
++    expect().assertFail();
++    return;
++  }
++  const currentWideSearchEntry = await driver.waitForComponent(ON.id(searchEntryId), 500);
++  if (currentWideSearchEntry && await currentWideSearchEntry.isFocused()) {
++    expect().assertFail();
++    return;
++  }
++}
++
++export default function lgFailToPass() {
++  describe('LgFailToPassTest', () => {
++    beforeAll(async () => {
++      await TestHelper.startAbility();
++      await enterMainPage();
++    })
++
++    it('should_home_banner_show_two_items_on_lg', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const swiper = await driver.waitForComponent(ON.id('home_banner_swiper'), WAIT_TIME);
++        const banners = await driver.findComponents(
++          ON.id('home_banner_item_', MatchPattern.STARTS_WITH).within(ON.id('home_banner_swiper'))
++        );
++        expect(banners.length > 0).assertTrue();
++        const swiperBounds = await swiper.getBounds();
++        const swiperWidth = swiperBounds.right - swiperBounds.left;
++        let maxBannerWidth = 0;
++        for (const banner of banners) {
++          const bannerBounds = await banner.getBounds();
++          const bannerWidth = bannerBounds.right - bannerBounds.left;
++          maxBannerWidth = Math.max(maxBannerWidth, bannerWidth);
++        }
++        expect(maxBannerWidth > 0).assertTrue();
++        expect(Math.round(swiperWidth / maxBannerWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_banner_show_two_items_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_home_featured_recipes_show_six_columns_on_lg', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes_home_flow'), WAIT_TIME);
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const recipeBounds = await recipe.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const recipeWidth = recipeBounds.right - recipeBounds.left;
++        expect(Math.round(waterFlowWidth / recipeWidth)).assertEqual(6);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_featured_recipes_show_six_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_recipe_detail_show_two_columns_on_lg', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        await recipe.click();
++        const basicPane = await driver.waitForComponent(ON.id('dishes_basic_pane'), WAIT_TIME);
++        const stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
++        const basicBounds = await basicPane.getBounds();
++        const stepsBounds = await stepsPane.getBounds();
++        expect(stepsBounds.left >= basicBounds.right - 2).assertTrue();
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_recipe_detail_show_two_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_hot_search_show_three_columns_on_lg', 0, async () => {
++      try {
++        await openSearch();
++        const list = await driver.waitForComponent(ON.id('hot_search_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('hot_search_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(3);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_three_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_meat_search_result_show_three_columns_on_lg', 0, async () => {
++      try {
++        const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++        if (!searchInput) {
++          expect().assertFail();
++          return;
++        }
++        await searchInput.inputText('肉');
++        await driver.triggerKey(2054);
++        const list = await driver.waitForComponent(ON.id('search_result_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('search_result_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(3);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_meat_search_result_show_three_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_category_recipe_grid_show_eight_columns_on_lg', 0, async () => {
++      try {
++        await goTab(1, 'category_recipe_grid_0');
++        const grid = await driver.waitForComponent(ON.id('category_recipe_grid_0'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('category_grid_item_0_0'), WAIT_TIME);
++        const gridBounds = await grid.getBounds();
++        const itemBounds = await item.getBounds();
++        const gridWidth = gridBounds.right - gridBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(gridWidth / itemWidth)).assertEqual(8);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_category_recipe_grid_show_eight_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_healthy_recipe_list_show_two_columns_on_lg', 0, async () => {
++      try {
++        await dismissWideSearchKeyboard('classification_search_entry_wide', 'category_recipe_grid_0');
++        await goTab(2, 'healthy_recipe_list');
++        const list = await driver.waitForComponent(ON.id('healthy_recipe_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_healthy_recipe_list_show_two_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_weight_loss_recommend_show_three_columns_on_lg', 0, async () => {
++      try {
++        await goTab(2, 'healthy_recipe_list');
++        const card = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        await card.click();
++        const list = await driver.waitForComponent(ON.id('healthy_recommend_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recommend_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(3);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_weight_loss_recommend_show_three_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_mine_recipes_show_six_columns_on_lg', 0, async () => {
++      try {
++        await goTab(3, 'mine_recipes_header');
++        try {
++          await driver.waitForComponent(ON.id('mine_upload_recipe_item'), 500);
++        } catch (_) {
++          const recipesTab = await driver.waitForComponent(ON.text('菜谱'), WAIT_TIME);
++          await recipesTab.click();
++        }
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes__flow'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('mine_upload_recipe_item'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const itemBounds = await item.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(waterFlowWidth / itemWidth)).assertEqual(6);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_mine_recipes_show_six_columns_on_lg, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++  })
++}
+diff --git a/products/entry/src/ohosTest/ets/test/List.test.ets b/products/entry/src/ohosTest/ets/test/List.test.ets
+index 7c90da3..f7460cc 100644
+--- a/products/entry/src/ohosTest/ets/test/List.test.ets
++++ b/products/entry/src/ohosTest/ets/test/List.test.ets
+@@ -1,2 +1,11 @@
++import smPassToPass from './SmPassToPass.test';
++import mdPassToPass from './MdPassToPass.test';
++import mdFailToPass from './MdFailToPass.test';
++import lgFailToPass from './LgFailToPass.test';
++
+ export default function testsuite() {
++  smPassToPass();
++  mdPassToPass();
++  mdFailToPass();
++  lgFailToPass();
+ }
+diff --git a/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets b/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
+new file mode 100644
+index 0000000..a1559a3
+--- /dev/null
++++ b/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
+@@ -0,0 +1,190 @@
++import { beforeAll, describe, expect, it } from '@ohos/hypium';
++import { Component, ON } from '@kit.TestKit';
++import { hilog } from '@kit.PerformanceAnalysisKit';
++import { TestHelper } from './TestHelper';
++
++const driver = TestHelper.driver;
++const WAIT_TIME: number = 5000;
++
++async function enterMainPage(): Promise<void> {
++  await driver.waitForComponent(ON.id('home_banner_swiper'), 10000);
++}
++
++async function goTab(tabIndex: number, readyId: string): Promise<void> {
++  const tab = await driver.waitForComponent(ON.id(`main_tab_${tabIndex}`), WAIT_TIME);
++  await tab.click();
++  await driver.waitForComponent(ON.id(readyId), WAIT_TIME);
++}
++
++async function openSearch(): Promise<void> {
++  await goTab(0, 'home_banner_swiper');
++  try {
++    const wideEntry = await driver.waitForComponent(ON.id('home_search_entry_wide'), 500);
++    await wideEntry.click();
++  } catch (_) {
++    const entry = await driver.waitForComponent(ON.id('home_search_entry'), WAIT_TIME);
++    await entry.click();
++  }
++  await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++}
++
++export default function mdFailToPass() {
++  describe('MdFailToPassTest', () => {
++    beforeAll(async () => {
++      await TestHelper.startAbility();
++      await enterMainPage();
++    })
++
++    it('should_home_featured_recipes_show_four_columns_on_md', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes_home_flow'), WAIT_TIME);
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const recipeBounds = await recipe.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const recipeWidth = recipeBounds.right - recipeBounds.left;
++        expect(Math.round(waterFlowWidth / recipeWidth)).assertEqual(4);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_featured_recipes_show_four_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_recipe_detail_show_two_columns_on_md', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        await recipe.click();
++        const basicPane = await driver.waitForComponent(ON.id('dishes_basic_pane'), WAIT_TIME);
++        const basicBounds = await basicPane.getBounds();
++        let stepsPane: Component | null = null;
++        try {
++          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
++        } catch (_) {
++          const displaySize = await driver.getDisplaySize();
++          for (let index = 0; index < 4 && stepsPane === null; index++) {
++            await driver.swipe(
++              displaySize.x / 2,
++              displaySize.y * 0.8,
++              displaySize.x / 2,
++              displaySize.y * 0.3,
++              600
++            );
++            try {
++              stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
++            } catch (_) {
++            }
++          }
++        }
++        if (stepsPane === null) {
++          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
++        }
++        const stepsBounds = await stepsPane.getBounds();
++        expect(stepsBounds.left >= basicBounds.right - 2).assertTrue();
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_recipe_detail_show_two_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_hot_search_show_two_columns_on_md', 0, async () => {
++      try {
++        await openSearch();
++        const list = await driver.waitForComponent(ON.id('hot_search_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('hot_search_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_two_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_meat_search_result_show_two_columns_on_md', 0, async () => {
++      try {
++        await openSearch();
++        const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++        await searchInput.inputText('肉');
++        await driver.triggerKey(2054);
++        const list = await driver.waitForComponent(ON.id('search_result_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('search_result_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_meat_search_result_show_two_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_category_recipe_grid_show_six_columns_on_md', 0, async () => {
++      try {
++        await goTab(1, 'category_recipe_grid_0');
++        const grid = await driver.waitForComponent(ON.id('category_recipe_grid_0'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('category_grid_item_0_0'), WAIT_TIME);
++        const gridBounds = await grid.getBounds();
++        const itemBounds = await item.getBounds();
++        const gridWidth = gridBounds.right - gridBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(gridWidth / itemWidth)).assertEqual(6);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_category_recipe_grid_show_six_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_weight_loss_recommend_show_two_columns_on_md', 0, async () => {
++      try {
++        await goTab(2, 'healthy_recipe_list');
++        const card = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        await card.click();
++        const list = await driver.waitForComponent(ON.id('healthy_recommend_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recommend_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_weight_loss_recommend_show_two_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_mine_recipes_show_four_columns_on_md', 0, async () => {
++      try {
++        await goTab(3, 'mine_recipes_header');
++        try {
++          await driver.waitForComponent(ON.id('mine_upload_recipe_item'), 500);
++        } catch (_) {
++          const recipesTab = await driver.waitForComponent(ON.text('菜谱'), WAIT_TIME);
++          await recipesTab.click();
++        }
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes__flow'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('mine_upload_recipe_item'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const itemBounds = await item.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(waterFlowWidth / itemWidth)).assertEqual(4);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_mine_recipes_show_four_columns_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++  })
++}
+diff --git a/products/entry/src/ohosTest/ets/test/MdPassToPass.test.ets b/products/entry/src/ohosTest/ets/test/MdPassToPass.test.ets
+new file mode 100644
+index 0000000..3e5fa61
+--- /dev/null
++++ b/products/entry/src/ohosTest/ets/test/MdPassToPass.test.ets
+@@ -0,0 +1,61 @@
++import { beforeAll, describe, expect, it } from '@ohos/hypium';
++import { MatchPattern, ON } from '@kit.TestKit';
++import { hilog } from '@kit.PerformanceAnalysisKit';
++import { TestHelper } from './TestHelper';
++
++const driver = TestHelper.driver;
++const WAIT_TIME: number = 5000;
++
++async function enterMainPage(): Promise<void> {
++  await driver.waitForComponent(ON.id('home_banner_swiper'), 10000);
++}
++
++async function goTab(tabIndex: number, readyId: string): Promise<void> {
++  const tab = await driver.waitForComponent(ON.id(`main_tab_${tabIndex}`), WAIT_TIME);
++  await tab.click();
++  await driver.waitForComponent(ON.id(readyId), WAIT_TIME);
++}
++
++export default function mdPassToPass() {
++  describe('MdPassToPassTest', () => {
++    beforeAll(async () => {
++      await TestHelper.startAbility();
++      await enterMainPage();
++    })
++
++    it('should_home_banner_show_one_item_on_md', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const swiper = await driver.waitForComponent(ON.id('home_banner_swiper'), WAIT_TIME);
++        const banners = await driver.findComponents(
++          ON.id('home_banner_item_', MatchPattern.STARTS_WITH).within(ON.id('home_banner_swiper'))
++        );
++        expect(banners.length > 0).assertTrue();
++        const swiperBounds = await swiper.getBounds();
++        const bannerBounds = await banners[0].getBounds();
++        const swiperWidth = swiperBounds.right - swiperBounds.left;
++        const bannerWidth = bannerBounds.right - bannerBounds.left;
++        expect(Math.round(swiperWidth / bannerWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_banner_show_one_item_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_healthy_recipe_list_show_one_column_on_md', 0, async () => {
++      try {
++        await goTab(2, 'healthy_recipe_list');
++        const list = await driver.waitForComponent(ON.id('healthy_recipe_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_healthy_recipe_list_show_one_column_on_md, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++  })
++}
+diff --git a/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
+new file mode 100644
+index 0000000..320ed04
+--- /dev/null
++++ b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
+@@ -0,0 +1,204 @@
++import { beforeAll, describe, expect, it } from '@ohos/hypium';
++import { MatchPattern, ON } from '@kit.TestKit';
++import { hilog } from '@kit.PerformanceAnalysisKit';
++import { TestHelper } from './TestHelper';
++
++const driver = TestHelper.driver;
++const WAIT_TIME: number = 5000;
++
++async function enterMainPage(): Promise<void> {
++  await driver.waitForComponent(ON.id('home_banner_swiper'), 10000);
++}
++
++async function goTab(tabIndex: number, readyId: string): Promise<void> {
++  const tab = await driver.waitForComponent(ON.id(`main_tab_${tabIndex}`), WAIT_TIME);
++  await tab.click();
++  await driver.waitForComponent(ON.id(readyId), WAIT_TIME);
++}
++
++async function openSearch(): Promise<void> {
++  await goTab(0, 'home_banner_swiper');
++  try {
++    const wideEntry = await driver.waitForComponent(ON.id('home_search_entry_wide'), 500);
++    await wideEntry.click();
++  } catch (_) {
++    const entry = await driver.waitForComponent(ON.id('home_search_entry'), WAIT_TIME);
++    await entry.click();
++  }
++  await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++}
++
++export default function smPassToPass() {
++  describe('SmPassToPassTest', () => {
++    beforeAll(async () => {
++      await TestHelper.startAbility();
++      await enterMainPage();
++    })
++
++    it('should_home_banner_show_one_item_on_sm', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const swiper = await driver.waitForComponent(ON.id('home_banner_swiper'), WAIT_TIME);
++        const banners = await driver.findComponents(
++          ON.id('home_banner_item_', MatchPattern.STARTS_WITH).within(ON.id('home_banner_swiper'))
++        );
++        expect(banners.length > 0).assertTrue();
++        const swiperBounds = await swiper.getBounds();
++        const bannerBounds = await banners[0].getBounds();
++        const swiperWidth = swiperBounds.right - swiperBounds.left;
++        const bannerWidth = bannerBounds.right - bannerBounds.left;
++        expect(Math.round(swiperWidth / bannerWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_banner_show_one_item_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_home_featured_recipes_show_two_columns_on_sm', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes_home_flow'), WAIT_TIME);
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const recipeBounds = await recipe.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const recipeWidth = recipeBounds.right - recipeBounds.left;
++        expect(Math.round(waterFlowWidth / recipeWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_home_featured_recipes_show_two_columns_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_recipe_detail_show_one_column_on_sm', 0, async () => {
++      try {
++        await goTab(0, 'home_banner_swiper');
++        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
++        await recipe.click();
++        const basicPane = await driver.waitForComponent(ON.id('dishes_basic_pane'), WAIT_TIME);
++        const stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
++        const basicBounds = await basicPane.getBounds();
++        const stepsBounds = await stepsPane.getBounds();
++        expect(stepsBounds.left < basicBounds.right - 2).assertTrue();
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_recipe_detail_show_one_column_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_hot_search_show_one_column_on_sm', 0, async () => {
++      try {
++        await openSearch();
++        const list = await driver.waitForComponent(ON.id('hot_search_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('hot_search_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_one_column_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_meat_search_result_show_one_column_on_sm', 0, async () => {
++      try {
++        await openSearch();
++        const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
++        await searchInput.inputText('肉');
++        await driver.triggerKey(2054);
++        const list = await driver.waitForComponent(ON.id('search_result_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('search_result_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_meat_search_result_show_one_column_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_category_recipe_grid_show_four_columns_on_sm', 0, async () => {
++      try {
++        await goTab(1, 'category_recipe_grid_0');
++        const grid = await driver.waitForComponent(ON.id('category_recipe_grid_0'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('category_grid_item_0_0'), WAIT_TIME);
++        const gridBounds = await grid.getBounds();
++        const itemBounds = await item.getBounds();
++        const gridWidth = gridBounds.right - gridBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(gridWidth / itemWidth)).assertEqual(3);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_category_recipe_grid_show_four_columns_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_healthy_recipe_list_show_one_column_on_sm', 0, async () => {
++      try {
++        await goTab(2, 'healthy_recipe_list');
++        const list = await driver.waitForComponent(ON.id('healthy_recipe_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_healthy_recipe_list_show_one_column_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++
++    it('should_weight_loss_recommend_show_one_column_on_sm', 0, async () => {
++      try {
++        await goTab(2, 'healthy_recipe_list');
++        const card = await driver.waitForComponent(ON.id('healthy_recipe_card_0'), WAIT_TIME);
++        await card.click();
++        const list = await driver.waitForComponent(ON.id('healthy_recommend_list'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('healthy_recommend_item_0'), WAIT_TIME);
++        const listBounds = await list.getBounds();
++        const itemBounds = await item.getBounds();
++        const listWidth = listBounds.right - listBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(listWidth / itemWidth)).assertEqual(1);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_weight_loss_recommend_show_one_column_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      } finally {
++        await driver.pressBack();
++      }
++    })
++
++    it('should_mine_recipes_show_two_columns_on_sm', 0, async () => {
++      try {
++        await goTab(3, 'mine_recipes_header');
++        try {
++          await driver.waitForComponent(ON.id('mine_upload_recipe_item'), 500);
++        } catch (_) {
++          const recipesTab = await driver.waitForComponent(ON.text('菜谱'), WAIT_TIME);
++          await recipesTab.click();
++        }
++        const waterFlow = await driver.waitForComponent(ON.id('featured_recipes__flow'), WAIT_TIME);
++        const item = await driver.waitForComponent(ON.id('mine_upload_recipe_item'), WAIT_TIME);
++        const waterFlowBounds = await waterFlow.getBounds();
++        const itemBounds = await item.getBounds();
++        const waterFlowWidth = waterFlowBounds.right - waterFlowBounds.left;
++        const itemWidth = itemBounds.right - itemBounds.left;
++        expect(Math.round(waterFlowWidth / itemWidth)).assertEqual(2);
++      } catch (err) {
++        hilog.error(0x0000, 'testTag', 'Error in should_mine_recipes_show_two_columns_on_sm, %{public}s', JSON.stringify(err));
++        expect().assertFail();
++      }
++    })
++  })
++}

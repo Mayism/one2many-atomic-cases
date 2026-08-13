@@ -1,0 +1,28 @@
+{
+  "routerMap": [
+    {
+      "name": "DishesPage",
+      "pageSourceFile": "src/main/ets/pages/DishesPage.ets",
+      "buildFunction": "DishesPageBuilder",
+      "data": {
+        "description": "this is DishesPageBuilder"
+      }
+    },
+    {
+      "name": "DishesModePage",
+      "pageSourceFile": "src/main/ets/pages/DishesModePage.ets",
+      "buildFunction": "DishesModePageBuilder",
+      "data": {
+        "description": "this is DishesModePageBuilder"
+      }
+    },
+    {
+      "name": "ShoppingBasketPage",
+      "pageSourceFile": "src/main/ets/pages/ShoppingBasketPage.ets",
+      "buildFunction": "ShoppingBasketPageBuilder",
+      "data": {
+        "description": "this is ShoppingBasketPageBuilder"
+      }
+    }
+  ]
+}

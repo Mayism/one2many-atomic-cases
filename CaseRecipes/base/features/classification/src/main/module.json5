@@ -1,0 +1,12 @@
+{
+  "module": {
+    "name": "classification",
+    "type": "har",
+    "description": "$string:shared_desc",
+    "deviceTypes": [
+      "phone",
+      "tablet"
+    ],
+    "routerMap":"$profile:router_map"
+  }
+}

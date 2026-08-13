@@ -1,0 +1,2258 @@
+diff --git a/commons/commonlib/Index.ets b/commons/commonlib/Index.ets
+index 4f1f7b1..e0dca63 100644
+--- a/commons/commonlib/Index.ets
++++ b/commons/commonlib/Index.ets
+@@ -47,6 +47,19 @@ export { HeaderRefreshBuilder } from './src/main/ets/components/HeaderRefreshBui
+ export { RdbManager } from './src/main/ets/utils/RdbManager'
+ 
+ // 断点
++export {
++  BreakpointTypeOptions,
++  BreakpointType,
++  BreakpointNameEnum,
++  BreakpointValueEnum,
++  GridRowColSetting,
++} from './src/main/ets/constants/GridRowColSetting';
++
++export { BaseViewModel } from './src/main/ets/utils/BaseViewModel';
++
++export { BreakpointUtils } from './src/main/ets/utils/BreakpointUtils';
++
++export { BreakpointModel } from './src/main/ets/models/BreakpointModel';
+ 
+ export { GlobalContextUtils } from './src/main/ets/utils/ContextUtils';
+ 
+diff --git a/commons/commonlib/src/main/ets/components/BaseHeader.ets b/commons/commonlib/src/main/ets/components/BaseHeader.ets
+index 8a55118..d1dc0ac 100644
+--- a/commons/commonlib/src/main/ets/components/BaseHeader.ets
++++ b/commons/commonlib/src/main/ets/components/BaseHeader.ets
+@@ -18,6 +18,7 @@ export struct BaseHeader {
+   @Param themeColor: ResourceColor = '#FD4238';
+   @Param showButton: boolean = false;
+   @Param showBgColor: boolean = false;
++  @Param gridCount: number = 2;
+   @Local tabBarScroller: Scroller = new Scroller();
+   @Event changeRecipes: (index: number, item: string) => void = () => {
+   }
+@@ -78,7 +79,7 @@ export struct BaseHeader {
+           Text(this.title)
+             .fontSize(24)
+             .fontWeight(FontWeight.Bold)
+-            .fontColor(this.showBgColor ?
++            .fontColor(this.showBgColor || this.gridCount === 4 ?
+               $r('sys.color.font_primary') : 'rgba(255, 255, 255, 1)')
+             .fontFamily('HarmonyHeiTi')
+             .margin({ left: 8 })
+@@ -88,25 +89,29 @@ export struct BaseHeader {
+       .layoutWeight(1)
+ 
+       Row({ space: 8 }) {
+-        Image($r('app.media.ic_title_search'))
+-          .width(40).height(40).onClick(() => {
++        if(this.gridCount === 4) {
++          Search({ placeholder: '输入关键词' })
++            .width(400)
++            .id('home_search_entry_wide')
++            .onClick(() => {
++              RouterModule.push(RouterMap.SEARCH)
++            })
++        } else {
++          Image($r('app.media.ic_title_search'))
++            .width(40).height(40).onClick(() => {
+             RouterModule.push(RouterMap.SEARCH)
+           })
+-          .id('home_search_entry')
+-          .visibility(this.showButton ? Visibility.Visible : Visibility.None)
+-        Blank()
+-          .id('home_search_entry_wide')
+-          .width(0)
+-          .height(0)
+-          .visibility(Visibility.None)
+-        Image($r('app.media.ic_title_menu'))
+-          .width(40)
+-          .height(40)
+-          .bindMenu(HeaderMenuBuilder())
+-          .visibility(Visibility.None)
++            .id('home_search_entry')
++            .visibility(this.showButton ? Visibility.Visible : Visibility.None)
++          Image($r('app.media.ic_title_menu'))
++            .width(40)
++            .height(40)
++            .bindMenu(HeaderMenuBuilder())
++            .visibility(Visibility.None)
++        }
+       }
+-      .width(46)
+-      .margin({right: 0})
++      .width(this.gridCount === 4 ? 440 : 46)
++      .margin({right: this.gridCount === 4 ? 36 : 0})
+       .justifyContent(FlexAlign.End)
+ 
+       if (this.showMsg) {
+diff --git a/commons/commonlib/src/main/ets/constants/GridRowColSetting.ets b/commons/commonlib/src/main/ets/constants/GridRowColSetting.ets
+new file mode 100644
+index 0000000..25c9ab5
+--- /dev/null
++++ b/commons/commonlib/src/main/ets/constants/GridRowColSetting.ets
+@@ -0,0 +1,153 @@
++/**
++ * 业务options模型
++ */
++export interface BreakpointTypeOptions<T> {
++  [BreakpointNameEnum.SM]?: T,
++  [BreakpointNameEnum.MD]?: T,
++  [BreakpointNameEnum.LG]?: T,
++  [BreakpointNameEnum.XL]?: T,
++}
++
++/**
++ * 业务options类
++ */
++export class BreakpointType<T> {
++  private options: BreakpointTypeOptions<T>;
++
++  constructor(options: BreakpointTypeOptions<T>) {
++    this.options = options;
++  }
++
++  public getValue(bp: BreakpointNameEnum) {
++    return Reflect.get(this.options, bp) as T;
++  }
++}
++
++/**
++ * 断点名称
++ */
++export enum BreakpointNameEnum {
++  SM = 'sm',
++  MD = 'md',
++  LG = 'lg',
++  XL = 'xl',
++}
++
++/**
++ * 断点取值
++ */
++export enum BreakpointValueEnum {
++  SM = '600vp',
++  MD = '840vp',
++  LG = '1440vp',
++}
++
++/**
++ * 栅格通用设置
++ */
++export class GridRowColSetting {
++  /**
++   * 栅格布局-断点数列
++   */
++  public static readonly BREAK_POINT_VALUE: string[] =
++    ['0', BreakpointValueEnum.SM, BreakpointValueEnum.MD, BreakpointValueEnum.LG];
++  /**
++   * 栅格布局-列数
++   */
++  public static readonly GRID_ROW_OPTIONS_COLUMNS: GridRowColumnOption = {
++    sm: 4,
++    md: 8,
++    lg: 12,
++    xl: 12,
++  }
++  /**
++   * 栅格布局-x间距
++   */
++  public static readonly GRID_ROW_OPTIONS_GUTTER_X: GridRowSizeOption = {
++    sm: 8,
++    md: 12,
++    lg: 16,
++    xl: 20,
++  }
++  /**
++   * 栅格布局-margin
++   */
++  public static readonly GRID_ROW_OPTIONS_MARGIN: GridRowColumnOption = {
++    sm: 16,
++    md: 24,
++    lg: 32,
++    xl: 32,
++  };
++  /**
++   * 栅格行布局容器-默认参数
++   */
++  public static readonly DEFAULT_GRID_ROW_OPTIONS: GridRowOptions = {
++    gutter: {
++      x: GridRowColSetting.GRID_ROW_OPTIONS_GUTTER_X,
++    },
++    columns: GridRowColSetting.GRID_ROW_OPTIONS_COLUMNS,
++    breakpoints: {
++      value: GridRowColSetting.BREAK_POINT_VALUE,
++      reference: BreakpointsReference.WindowSize,
++    },
++    direction: GridRowDirection.Row,
++  };
++  /**
++   * 居中8栅格列span
++   */
++  public static readonly DEFAULT_CENTER_COL_SPAN: GridColColumnOption = {
++    sm: 4,
++    md: 8,
++    lg: 8,
++    xl: 8,
++  };
++  /**
++   * 居中8栅格列offset
++   */
++  public static readonly DEFAULT_CENTER_COL_OFFSET: GridColColumnOption = {
++    sm: 0,
++    md: 0,
++    lg: 2,
++    xl: 2,
++  };
++  /**
++   * 居中6栅格列span
++   */
++  public static readonly SMALL_CENTER_COL_SPAN: GridColColumnOption = {
++    sm: 4,
++    md: 8,
++    lg: 6,
++    xl: 6,
++  };
++  /**
++   * 居中6栅格列offset
++   */
++  public static readonly SMALL_CENTER_COL_OFFSET: GridColColumnOption = {
++    sm: 0,
++    md: 0,
++    lg: 3,
++    xl: 3,
++  };
++  /**
++   * 弹窗最大宽度
++   */
++  public static readonly DIALOG_MAX_WIDTH: number = 480;
++
++  /**
++   * 获取窗口断点栅格数
++   * @param bp
++   * @returns
++   */
++  public static getWindowColumn(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.GRID_ROW_OPTIONS_COLUMNS, bp);
++  }
++
++  /**
++   * 获取页面margin
++   * @param bp
++   * @returns
++   */
++  public static getPageMargin(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.GRID_ROW_OPTIONS_MARGIN, bp);
++  }
++}
+diff --git a/commons/commonlib/src/main/ets/models/BreakpointModel.ets b/commons/commonlib/src/main/ets/models/BreakpointModel.ets
+new file mode 100644
+index 0000000..e9744e9
+--- /dev/null
++++ b/commons/commonlib/src/main/ets/models/BreakpointModel.ets
+@@ -0,0 +1,18 @@
++import { BreakpointNameEnum, GridRowColSetting } from '../constants/GridRowColSetting';
++
++/**
++ * 栅格断点
++ */
++@ObservedV2
++export class BreakpointModel {
++  @Trace currentBreakpoint: BreakpointNameEnum = BreakpointNameEnum.SM;
++
++  /**
++   * 根据当前断点，获取页面边距
++   * @returns
++   */
++  @Computed
++  get pagePadding() {
++    return GridRowColSetting.getPageMargin(this.currentBreakpoint);
++  }
++}
+\ No newline at end of file
+diff --git a/commons/commonlib/src/main/ets/utils/BaseViewModel.ets b/commons/commonlib/src/main/ets/utils/BaseViewModel.ets
+new file mode 100644
+index 0000000..6c4072b
+--- /dev/null
++++ b/commons/commonlib/src/main/ets/utils/BaseViewModel.ets
+@@ -0,0 +1,12 @@
++import { AppStorageV2 } from '@kit.ArkUI';
++import { BreakpointModel } from '../models/BreakpointModel';
++import { ContextUtils, GlobalContextUtils } from './ContextUtils';
++
++/**
++ * 所有ViewModel的基类，支持UI动态观测
++ */
++@ObservedV2
++export abstract class BaseViewModel {
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  @Trace contextModel: ContextUtils = GlobalContextUtils;
++}
+\ No newline at end of file
+diff --git a/commons/commonlib/src/main/ets/utils/BreakpointUtils.ets b/commons/commonlib/src/main/ets/utils/BreakpointUtils.ets
+new file mode 100644
+index 0000000..6740755
+--- /dev/null
++++ b/commons/commonlib/src/main/ets/utils/BreakpointUtils.ets
+@@ -0,0 +1,73 @@
++import mediaQuery from '@ohos.mediaquery';
++import { AppStorageV2, MediaQuery } from '@kit.ArkUI';
++import { BreakpointNameEnum, BreakpointValueEnum } from '../constants/GridRowColSetting';
++import { BreakpointModel } from '../models/BreakpointModel';
++import { Logger } from './Logger';
++
++const TAG = 'BreakpointUtils';
++
++/**
++ * 断点类
++ */
++export class BreakpointUtils {
++  private static readonly RANGE_SM: string = `(width<${BreakpointValueEnum.SM})`;
++  private static readonly RANGE_MD: string = `(width>=${BreakpointValueEnum.SM}) and (width<${BreakpointValueEnum.MD})`;
++  private static readonly RANGE_LG: string = `(width>=${BreakpointValueEnum.MD}) and (width<${BreakpointValueEnum.LG})`;
++  private static readonly RANGE_XL: string = `(width>=${BreakpointValueEnum.LG})`;
++  private mediaQuery: MediaQuery;
++  private smListen: mediaQuery.MediaQueryListener;
++  private mdListen: mediaQuery.MediaQueryListener;
++  private lgListen: mediaQuery.MediaQueryListener;
++  private xlListen: mediaQuery.MediaQueryListener;
++  private breakpointModel: BreakpointModel = new BreakpointModel();
++
++  constructor(mediaQuery: MediaQuery) {
++    this.mediaQuery = mediaQuery;
++    this.smListen = this.mediaQuery.matchMediaSync(BreakpointUtils.RANGE_SM);
++    this.mdListen = this.mediaQuery.matchMediaSync(BreakpointUtils.RANGE_MD);
++    this.lgListen = this.mediaQuery.matchMediaSync(BreakpointUtils.RANGE_LG);
++    this.xlListen = this.mediaQuery.matchMediaSync(BreakpointUtils.RANGE_XL);
++    this.breakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  }
++
++  private updateBreakpoint: (value: string) => void = (value: string) => {
++    Logger.info(TAG, `updateBreakpoint: ${value}`);
++    this.breakpointModel.currentBreakpoint = value as BreakpointNameEnum;
++  }
++  private smFunc: (result: mediaQuery.MediaQueryResult) => void = (result) => {
++    if (result.matches) {
++      this.updateBreakpoint(BreakpointNameEnum.SM);
++    }
++  }
++  private mdFunc: (result: mediaQuery.MediaQueryResult) => void = (result) => {
++    if (result.matches) {
++      this.updateBreakpoint(BreakpointNameEnum.MD);
++    }
++  }
++  private lgFunc: (result: mediaQuery.MediaQueryResult) => void = (result) => {
++    if (result.matches) {
++      this.updateBreakpoint(BreakpointNameEnum.LG);
++    }
++  }
++  private xlFunc: (result: mediaQuery.MediaQueryResult) => void = (result) => {
++    if (result.matches) {
++      this.updateBreakpoint(BreakpointNameEnum.XL);
++    }
++  }
++
++  register() {
++    Logger.info(TAG, 'register breakpoint listener.');
++    this.smListen.on('change', this.smFunc);
++    this.mdListen.on('change', this.mdFunc);
++    this.lgListen.on('change', this.lgFunc);
++    this.xlListen.on('change', this.xlFunc);
++  }
++
++  unRegister() {
++    Logger.info(TAG, 'unregister breakpoint listener.');
++    this.smListen.off('change', this.smFunc);
++    this.mdListen.off('change', this.mdFunc);
++    this.lgListen.off('change', this.lgFunc);
++    this.xlListen.off('change', this.xlFunc);
++  }
++}
+\ No newline at end of file
+diff --git a/components/base_ui/Index.ets b/components/base_ui/Index.ets
+index 99ab694..7daf5ad 100644
+--- a/components/base_ui/Index.ets
++++ b/components/base_ui/Index.ets
+@@ -1,2 +1,11 @@
+ export { BaseTabs } from './src/main/ets/components/BaseTabs';
+ export * from './src/main/ets/types/Index';
++export { BaseViewModel } from './src/main/ets/models/BaseViewModel';
++export { BreakpointModel } from './src/main/ets/models/BreakpointModel';
++export {
++  BreakpointTypeOptions,
++  BreakpointType,
++  BreakpointNameEnum,
++  BreakpointValueEnum,
++  GridRowColSetting,
++} from './src/main/ets/models/GridRowColSetting';
+diff --git a/components/base_ui/src/main/ets/components/BaseTabs.ets b/components/base_ui/src/main/ets/components/BaseTabs.ets
+index 56b198a..9d5f8e8 100644
+--- a/components/base_ui/src/main/ets/components/BaseTabs.ets
++++ b/components/base_ui/src/main/ets/components/BaseTabs.ets
+@@ -1,4 +1,7 @@
++import { BreakpointModel } from '../models/BreakpointModel';
+ import { TabIndexEnum } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
++import { BreakpointType } from '../models/GridRowColSetting';
+ 
+ @ComponentV2
+ export struct BaseTabs {
+@@ -7,6 +10,22 @@ export struct BaseTabs {
+   @Param mineWidth: number = 0;
+   @Event changeTabs: (index: number) => void = () => {
+   };
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 0,
++    md: 448,
++    lg: 448,
++    xl: 448,
++  });
++
++  @Computed
++  get tabWidth() {
++    if(this.mineWidth) {
++      return this.mineWidth;
++    }
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
+   build() {
+     Row() {
+       Text(this.tabsTitle[0])
+@@ -43,7 +62,7 @@ export struct BaseTabs {
+         });
+     }
+     .height(40)
+-    .width(this.mineWidth === 0 ? '100%' : this.mineWidth)
++    .width(this.tabWidth === 0 ? '100%' : this.tabWidth)
+     .padding(2)
+     .backgroundColor($r('sys.color.comp_background_tertiary'))
+     .borderRadius(20);
+diff --git a/components/base_ui/src/main/ets/models/BaseViewModel.ets b/components/base_ui/src/main/ets/models/BaseViewModel.ets
+new file mode 100644
+index 0000000..74f7e9d
+--- /dev/null
++++ b/components/base_ui/src/main/ets/models/BaseViewModel.ets
+@@ -0,0 +1,10 @@
++import { AppStorageV2 } from '@kit.ArkUI';
++import { BreakpointModel } from './BreakpointModel';
++
++/**
++ * 所有ViewModel的基类，支持UI动态观测WindowModel.ets
++ */
++@ObservedV2
++export abstract class BaseViewModel {
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++}
+\ No newline at end of file
+diff --git a/components/base_ui/src/main/ets/models/BreakpointModel.ets b/components/base_ui/src/main/ets/models/BreakpointModel.ets
+new file mode 100644
+index 0000000..b2cb489
+--- /dev/null
++++ b/components/base_ui/src/main/ets/models/BreakpointModel.ets
+@@ -0,0 +1,9 @@
++import { BreakpointNameEnum } from '../models/GridRowColSetting';
++
++/**
++ * 栅格断点
++ */
++@ObservedV2
++export class BreakpointModel {
++  @Trace currentBreakpoint: BreakpointNameEnum = BreakpointNameEnum.SM;
++}
+\ No newline at end of file
+diff --git a/components/base_ui/src/main/ets/models/GridRowColSetting.ets b/components/base_ui/src/main/ets/models/GridRowColSetting.ets
+new file mode 100644
+index 0000000..1399708
+--- /dev/null
++++ b/components/base_ui/src/main/ets/models/GridRowColSetting.ets
+@@ -0,0 +1,178 @@
++/**
++ * 业务options模型
++ */
++export interface BreakpointTypeOptions<T> {
++  [BreakpointNameEnum.SM]?: T,
++  [BreakpointNameEnum.MD]?: T,
++  [BreakpointNameEnum.LG]?: T,
++  [BreakpointNameEnum.XL]?: T,
++}
++
++/**
++ * 业务options类
++ */
++export class BreakpointType<T> {
++  private options: BreakpointTypeOptions<T>;
++
++  constructor(options: BreakpointTypeOptions<T>) {
++    this.options = options;
++  }
++
++  // 通过bp的值从this.options中获取对应的属性值。
++  public getValue(bp: BreakpointNameEnum) {
++    return Reflect.get(this.options, bp) as T;
++  }
++}
++
++/**
++ * 断点名称
++ */
++export enum BreakpointNameEnum {
++  SM = 'sm',
++  MD = 'md',
++  LG = 'lg',
++  XL = 'xl',
++}
++
++/**
++ * 断点取值
++ */
++export enum BreakpointValueEnum {
++  SM = '600vp',
++  MD = '840vp',
++  LG = '1440vp',
++}
++
++/**
++ * 栅格通用设置
++ */
++export class GridRowColSetting {
++  /**
++   * 栅格布局-断点数列
++   */
++  public static readonly BREAK_POINT_VALUE: string[] =
++    ['0', BreakpointValueEnum.SM, BreakpointValueEnum.MD, BreakpointValueEnum.LG];
++  /**
++   * 栅格布局-列数
++   */
++  public static readonly GRID_ROW_OPTIONS_COLUMNS: GridRowColumnOption = {
++    sm: 4,
++    md: 8,
++    lg: 12,
++    xl: 12,
++  }
++  /**
++   * 栅格布局-x间距
++   */
++  public static readonly GRID_ROW_OPTIONS_GUTTER_X: GridRowSizeOption = {
++    sm: 8,
++    md: 12,
++    lg: 16,
++    xl: 20,
++  }
++  /**
++   * 栅格布局-margin
++   */
++  public static readonly GRID_ROW_OPTIONS_MARGIN: GridRowColumnOption = {
++    sm: 16,
++    md: 24,
++    lg: 32,
++    xl: 32,
++  };
++  public static readonly TITLE_COL_SPAN: GridColColumnOption = {
++    sm: 1,
++    md: 2,
++    lg: 2,
++    xl: 2,
++  };
++  public static readonly SUBTITLE_COL_SPAN: GridColColumnOption = {
++    sm: 3,
++    md: 6,
++    lg: 10,
++    xl: 10,
++  };
++  public static readonly TAB_MARGIN: GridColColumnOption = {
++    sm: 0,
++    md: 24,
++    lg: 32,
++    xl: 32,
++  };
++  /**
++   * 网格列数-columnsNum
++   */
++  public static readonly COLUMNS_NUM: GridRowColumnOption = {
++    sm: 2,
++    md: 4,
++    lg: 8,
++    xl: 8,
++  };
++  /**
++   * 列表列数-columnsNum
++   */
++  public static readonly LIST_NUM: GridRowColumnOption = {
++    sm: 1,
++    md: 2,
++    lg: 4,
++    xl: 4,
++  };
++  /**
++   * 栅格行布局容器-默认参数
++   */
++  public static readonly DEFAULT_GRID_ROW_OPTIONS: GridRowOptions = {
++    gutter: {
++      x: 12,
++      y: 16,
++    },
++    columns: GridRowColSetting.GRID_ROW_OPTIONS_COLUMNS,
++    breakpoints: {
++      value: GridRowColSetting.BREAK_POINT_VALUE,
++      reference: BreakpointsReference.WindowSize,
++    },
++    direction: GridRowDirection.Row,
++  };
++
++  /**
++   * 获取窗口断点栅格数
++   * @param bp
++   * @returns
++   */
++  public static getWindowColumn(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.GRID_ROW_OPTIONS_COLUMNS, bp);
++  }
++
++  /**
++   * 获取页面margin
++   * @param bp
++   * @returns
++   */
++  public static getPageMargin(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.GRID_ROW_OPTIONS_MARGIN, bp);
++  }
++
++  /**
++   * 获取网格列数
++   * @param bp
++   * @returns
++   */
++  public static getColumnsNum(bp: BreakpointNameEnum | string): string {
++    return Array(Reflect.get(GridRowColSetting.COLUMNS_NUM, bp)).fill('1fr').join(' ');
++  }
++
++  /**
++   * 获取列表列数
++   * @param bp
++   * @returns
++   */
++  public static getListNum(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.LIST_NUM, bp);
++  }
++
++  /**
++   * 获取标题栏间距
++   * @param bp
++   * @returns
++   */
++  public static getTabMargin(bp: BreakpointNameEnum | string): number {
++    return Reflect.get(GridRowColSetting.TAB_MARGIN, bp);
++  }
++}
+\ No newline at end of file
+diff --git a/components/featured_recipes/src/main/ets/components/FeaturedRecipes.ets b/components/featured_recipes/src/main/ets/components/FeaturedRecipes.ets
+index 5eeb5cb..42b370e 100644
+--- a/components/featured_recipes/src/main/ets/components/FeaturedRecipes.ets
++++ b/components/featured_recipes/src/main/ets/components/FeaturedRecipes.ets
+@@ -1,6 +1,8 @@
+ import { RecipeBriefInfo } from '../types/Index';
++import { BreakpointModel, BreakpointNameEnum, BreakpointType } from 'base_ui';
+ import LazyDataSource from '../utils/LazyDataSource';
+ import { RecommendedCard } from './RecommendedCard';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ 
+ @ComponentV2
+@@ -31,6 +33,24 @@ export struct FeaturedRecipes {
+   @BuilderParam uploadBuilderParam: () => void = this.uploadBuilder;
+   // 新增参数
+   scroller: Scroller = new Scroller();
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 2,
++    md: 4,
++    lg: 6,
++    xl: 6,
++  });
++
++  @Computed
++  get gridCount() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
++  @Computed
++  get elevateHeight() {
++    return [BreakpointNameEnum.LG, BreakpointNameEnum.XL].includes(this.breakPointModel.currentBreakpoint) ? 196 : 100;
++  }
++
+   @Builder
+   uploadBuilder() {
+   }
+@@ -50,9 +70,9 @@ export struct FeaturedRecipes {
+       .width('100%')
+       .height(params.isLoading ? 40 : 0)
+       .justifyContent(FlexAlign.Center)
+-      .margin({ bottom: 100 })
++      .margin({ bottom: this.elevateHeight })
+     } else if (!params.hasMore) { // 导航栏位置
+-      Row().width('100%').height(100)
++      Row().width('100%').height(this.elevateHeight)
+     }
+   }
+ 
+@@ -102,7 +122,7 @@ export struct FeaturedRecipes {
+       .columnsGap(8)
+       .rowsGap(8)
+       .height('100%') //影响其他页面
+-      .columnsTemplate('1fr 1fr')
++      .columnsTemplate(Array(this.gridCount).fill('1fr').join(' '))
+       .nestedScroll({ scrollForward: NestedScrollMode.PARENT_FIRST, scrollBackward: NestedScrollMode.SELF_FIRST })
+       .onReachEnd(() => {
+         this.loadMore()
+diff --git a/components/featured_recipes/src/main/ets/components/VideoView.ets b/components/featured_recipes/src/main/ets/components/VideoView.ets
+index 036da78..429dda6 100644
+--- a/components/featured_recipes/src/main/ets/components/VideoView.ets
++++ b/components/featured_recipes/src/main/ets/components/VideoView.ets
+@@ -21,6 +21,7 @@ export struct VideoView {
+   @Param videoData: RecipeBriefInfo = new RecipeBriefInfo();
+   @Param showPip: boolean = false;
+   @Param isFullScreen: boolean = true;
++  @Param breakPoint: string = 'sm';
+   @Param videoUrl: string = '';
+   @Param isCover: boolean = false;
+   @Param detailScroller: Scroller = new Scroller();
+@@ -713,7 +714,7 @@ export struct VideoView {
+         }
+         .width('100%')
+         .position({ y: '100%' })
+-        .translate({ y: this.isFullScreen ? -117 : -60 })
++        .translate({ y: this.isFullScreen ? -117 : this.breakPoint === 'md' ? -145 : -60 })
+         .padding(10)
+         .visibility(this.isSlider ? Visibility.Visible : Visibility.None)
+       }
+@@ -723,4 +724,4 @@ export struct VideoView {
+     .height('100%')
+     .backgroundColor(this.isCover ? '' : Color.Black)
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/components/home_search/src/main/ets/components/HotSearch.ets b/components/home_search/src/main/ets/components/HotSearch.ets
+index b137b94..5554eec 100644
+--- a/components/home_search/src/main/ets/components/HotSearch.ets
++++ b/components/home_search/src/main/ets/components/HotSearch.ets
+@@ -1,3 +1,5 @@
++import { AppStorageV2 } from '@kit.ArkUI';
++import { BreakpointModel, BreakpointType } from 'base_ui';
+ import { RecipeBriefInfo } from '../types/Index';
+ 
+ @ComponentV2
+@@ -7,6 +9,19 @@ export struct HotSearch {
+   @Event goRecipeDetail: (id: number, index: number) => void = () => {
+ 
+   };
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 3,
++    xl: 3,
++  });
++
++  @Computed
++  get gitLanes() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
+   @Builder
+   clearBuilder() {
+ 
+@@ -96,7 +111,7 @@ export struct HotSearch {
+       .edgeEffect(EdgeEffect.Spring)
+       .scrollBar(BarState.Off)
+       .id('hot_search_list')
+-      .lanes(1)
++      .lanes(this.gitLanes)
+       .width('100%')
+     }
+     .borderRadius(16)
+diff --git a/components/home_search/src/main/ets/components/SearchResult.ets b/components/home_search/src/main/ets/components/SearchResult.ets
+index cd00a78..44d7c9f 100644
+--- a/components/home_search/src/main/ets/components/SearchResult.ets
++++ b/components/home_search/src/main/ets/components/SearchResult.ets
+@@ -1,4 +1,6 @@
++import { BreakpointModel, BreakpointType } from 'base_ui';
+ import { RecipeBriefInfo, SortType, TabItem } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ @ComponentV2
+ export struct SearchResult {
+@@ -14,6 +16,13 @@ export struct SearchResult {
+   }
+   @Event goRecipeDetail: (id: number, index:number) => void = () => {
+   }
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 3,
++    xl: 3,
++  });
+   @Local tabBarScroller: Scroller = new Scroller();
+   @Local subTabIndex: number = 0;
+   @Local searchResults: string[] = ['全部', '热门菜肴', '家常菜', '下饭菜', '快手菜', '减脂餐', '蔬菜'];
+@@ -29,6 +38,12 @@ export struct SearchResult {
+     this.newResultList = JSON.parse(JSON.stringify(this.resultList));
+   }
+ 
++  @Computed
++  get getLanes() {
++    let lanes = this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++    return lanes;
++  }
++
+   @Builder
+   subBarItemBuilder(item: string, index: number) {
+     Button(item)
+@@ -156,7 +171,7 @@ export struct SearchResult {
+         .padding({ bottom: 20 })
+         .layoutWeight(1)
+         .id('search_result_list')
+-        .lanes(1)
++        .lanes(this.getLanes)
+       }
+     }
+   }
+diff --git a/components/link_category/src/main/ets/components/LinkCategory.ets b/components/link_category/src/main/ets/components/LinkCategory.ets
+index b115e43..3266d49 100644
+--- a/components/link_category/src/main/ets/components/LinkCategory.ets
++++ b/components/link_category/src/main/ets/components/LinkCategory.ets
+@@ -1,16 +1,32 @@
+ import { RecipeBriefInfo, RecipeCategory } from '../types/Index';
++import { BreakpointModel, BreakpointType } from 'base_ui';
++import { AppStorageV2 } from '@kit.ArkUI';
+ import { UISkeleton, SkeletonTheme as ThemeType, AnimateType } from '@hw-agconnect/ui-skeleton';
+ 
+ @ComponentV2
+ export struct LinkCategory {
+   @Param recipeCategoryList: RecipeCategory[] = [];
+   @Param currentIndex: number = 0;
++  @Param gridCount: number = 3;
+   titleItemScroller: Scroller = new Scroller();
+   scroller: Scroller = new Scroller();
+   @Event onRecipeClick: (recipeDetail: RecipeBriefInfo, index: number, name: string) => void = () => {
+   }
+   @Event changeCurrentIndex: (currentIndex: number) => void = () => {
+   }
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 3,
++    md: 6,
++    lg: 8,
++    xl: 8,
++  });
++  sizeOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 90,
++    md: 100,
++    lg: 110,
++    xl: 110,
++  });
+   @Local filterRecipes: Array<number> = [7002, 30001];
+   // 切换动画
+   @Local animate: AnimateType = AnimateType.GRADIENT;
+@@ -36,6 +52,16 @@ export struct LinkCategory {
+     }
+   }
+ 
++  @Computed
++  get listLanes() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
++  @Computed
++  get imageSize() {
++    return this.sizeOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
+   // 分类列表
+   @Builder
+   leftListBuilder(typeName: string, index: number) {
+@@ -94,10 +120,10 @@ export struct LinkCategory {
+                       GridItem() {
+                         Column() {
+                           Stack({ alignContent: Alignment.Bottom }) {
+-                            UISkeleton({ options: [{ width: '100%', height: 90 },1],
++                            UISkeleton({ options: [{ width: '100%', height: this.imageSize },1],
+                               loading: this.loading }){
+                               Image($r(`app.media.${listItem.thumbnail}`))
+-                                .height(90)
++                                .height(this.imageSize)
+                                 .width('100%')
+                                 .borderRadius(8)
+                               // 底部渐变遮罩层（修复LinearGradient调用方式）
+@@ -131,7 +157,7 @@ export struct LinkCategory {
+                       }
+                       .clip(true)
+                       .width('100%')
+-                      .height(90)
++                      .height(this.imageSize)
+                       .id(`recipes_flow_${listItem.id}_${item.name}_${index}`)
+                       .onClick(() => {
+                         this.onRecipeClick(listItem, index, item.name)
+@@ -142,7 +168,7 @@ export struct LinkCategory {
+                 .rowsGap(8)
+                 .columnsGap(8)
+                 .id(`category_recipe_grid_${categoryIndex}`)
+-                .columnsTemplate('1fr 1fr 1fr')
++                .columnsTemplate(Array(this.listLanes).fill('1fr').join(' '))
+               }
+               .backgroundColor($r('sys.color.comp_background_list_card'))
+               .borderRadius(16)
+diff --git a/features/calories/src/main/ets/pages/DietPlanPage.ets b/features/calories/src/main/ets/pages/DietPlanPage.ets
+index b0c4284..23c8d36 100644
+--- a/features/calories/src/main/ets/pages/DietPlanPage.ets
++++ b/features/calories/src/main/ets/pages/DietPlanPage.ets
+@@ -55,7 +55,7 @@ struct DietPlanPage {
+         .fontSize(12)
+         .fontColor($r('sys.color.font_primary'))
+         .textAlign(TextAlign.Center)
+-        .width(68)
++        .width(68 * this.vm.getLines)
+         .margin({
+           left: 12,
+           right: 8,
+@@ -126,7 +126,7 @@ struct DietPlanPage {
+               }
+             }, (item: FoodCategory, index: number) => item.name + index)
+           }
+-          .width(92)
++          .width(92 * this.vm.getLines)
+           .height('100%')
+           .backgroundColor($r('sys.color.comp_background_tertiary'))
+           .listDirection(Axis.Vertical) // 排列方向
+@@ -189,7 +189,7 @@ struct DietPlanPage {
+           .contentEndOffset(12)
+           .onScrollIndex((start: number) => this.vm.currentIndexChangeAction(start, false))
+           .bindSheet($$this.vm.showAddFoodSheet, this.addFoodSheet(), {
+-            height: 400,
++            height: this.vm.breakPointModel.currentBreakpoint === 'sm' ? 400 : 560,
+             blurStyle: BlurStyle.Thick,
+             preferType: SheetType.CENTER,
+             showClose: false,
+@@ -219,7 +219,7 @@ struct DietPlanPage {
+             .onClick(() => {
+               this.vm.addDietPlan()
+             })
+-            .width(256)
++            .width(this.vm.getLines === 1 ? 256 : 448)
+         }
+         .width('100%')
+         .justifyContent(FlexAlign.SpaceBetween)
+@@ -341,10 +341,10 @@ struct DietPlanPage {
+           .onClick(() => {
+             this.vm.confirmBtn()
+           })
+-      }.margin({ top: 24 })
++      }.margin({ top: this.vm.breakPointModel.currentBreakpoint === 'sm' ? 24 : 220 })
+     }
+     .width(CommonConstants.FULL_WIDTH)
+-    .height(400)
++    .height(this.vm.breakPointModel.currentBreakpoint === 'sm' ? 400 : 560)
+     .padding({ left: 16, right: 16, top: 8 })
+     .backgroundColor(this.colorMode === 1 ? $r('sys.color.comp_background_gray') : '')
+     .borderRadius({ topLeft: 32, topRight: 32 })
+diff --git a/features/calories/src/main/ets/pages/HealthyPage.ets b/features/calories/src/main/ets/pages/HealthyPage.ets
+index ba9e611..fafc321 100644
+--- a/features/calories/src/main/ets/pages/HealthyPage.ets
++++ b/features/calories/src/main/ets/pages/HealthyPage.ets
+@@ -201,7 +201,7 @@ struct HealthyPage {
+             .padding({ left: 16, right: 16 })
+             .id('healthy_recipe_list')
+             .width('100%')
+-            .lanes(1, 12)
++            .lanes(this.vm.getLines, 12)
+             .margin({top: 12})
+           }
+           .width('100%')
+@@ -230,6 +230,22 @@ struct HealthyPage {
+               .textAlign(TextAlign.Start)
+               .layoutWeight(1)
+ 
++            if(this.vm.getLines === 2 && !this.vm.showBgColor) {
++              Search({ placeholder: '搜索食物热量和营养' })
++                .width(400)
++                .backgroundColor('#1AFFFFFF')
++                .backgroundBlurStyle(BlurStyle.Thin)
++                .shadow({
++                  radius: 8,
++                  color: $r('sys.color.comp_background_secondary'),
++                  offsetX: 2,
++                  offsetY: 2
++                })
++                .onClick(() => {
++                  RouterModule.push(RouterMap.SEARCH_FOOD_PAGE)
++                })
++            }
++
+             Image($r('app.media.ic_title_search')).width(40).height(40).onClick(() => {
+               RouterModule.push(RouterMap.SEARCH_FOOD_PAGE)
+             })
+@@ -240,7 +256,7 @@ struct HealthyPage {
+           .width('100%')
+           .margin({ left: 16 })
+ 
+-          if (!this.vm.showBgColor) {
++          if (!this.vm.showBgColor && this.vm.getLines !== 2) {
+             Row() {
+               Search({ value: $$this.vm.searchText, placeholder: '搜索食物热量和营养' })
+                 .textFont({ size: $r('sys.float.Body_L') })
+diff --git a/features/calories/src/main/ets/pages/HealthyRecipesPage.ets b/features/calories/src/main/ets/pages/HealthyRecipesPage.ets
+index f62e493..3d893c5 100644
+--- a/features/calories/src/main/ets/pages/HealthyRecipesPage.ets
++++ b/features/calories/src/main/ets/pages/HealthyRecipesPage.ets
+@@ -94,7 +94,7 @@ struct HealthyRecipesPage {
+               .height(260)
+               .itemSpace(12)
+               .autoPlay(true)
+-              .displayCount(1)
++              .displayCount(this.vm.getLanes === 3 ? 3 : 1)
+               .indicator(new DotIndicator()
+                 .color($r('sys.color.comp_background_secondary'))
+                 .selectedColor($r('sys.color.multi_color_04'))
+@@ -155,7 +155,7 @@ struct HealthyRecipesPage {
+                   .clip(true)
+                 }, (item: RecipeBriefInfo) => item.title);
+               }
+-              .lanes(1)
++              .lanes(this.vm.getLanes)
+               .id('healthy_recommend_list')
+             }
+           }
+diff --git a/features/calories/src/main/ets/pages/SearchFoodPage.ets b/features/calories/src/main/ets/pages/SearchFoodPage.ets
+index a9c45b5..10e9227 100644
+--- a/features/calories/src/main/ets/pages/SearchFoodPage.ets
++++ b/features/calories/src/main/ets/pages/SearchFoodPage.ets
+@@ -144,8 +144,8 @@ struct SearchFoodPage {
+                 .fontSize($r('sys.float.Body_L'))
+                 .fontWeight(FontWeight.Medium)
+                 .fontColor($r('sys.color.font_primary'))
+-                .width(72)
+-                .height(48)
++                .width(this.vm.getWidth)
++                .height(this.vm.getHeight)
+                 .borderRadius($r('sys.float.corner_radius_level4'))
+                 .backgroundColor($r('sys.color.comp_background_primary'))
+                 .border({
+@@ -160,8 +160,8 @@ struct SearchFoodPage {
+             }
+           }, (item: string) => item)
+         }
+-        .width(240)
+-        .height(228)
++        .width(this.vm.breakPointModel.currentBreakpoint === 'sm' ? 240 : 330)
++        .height(this.vm.breakPointModel.currentBreakpoint === 'sm' ? 228 : 290)
+         .rowsGap(12)
+         .columnsGap(12)
+         .columnsTemplate('1fr 1fr 1fr')
+@@ -211,7 +211,7 @@ struct SearchFoodPage {
+             })
+         }
+         .layoutWeight(1)
+-        .height(228)
++        .height(this.vm.breakPointModel.currentBreakpoint === 'sm' ? 228 : 290)
+       }.margin({ top: 24 })
+     }
+     .backgroundColor(this.colorMode === 0 ? '' : $r('sys.color.comp_background_gray'))
+diff --git a/features/calories/src/main/ets/viewModels/DietPlanPageVM.ets b/features/calories/src/main/ets/viewModels/DietPlanPageVM.ets
+index 8038395..dac90e1 100644
+--- a/features/calories/src/main/ets/viewModels/DietPlanPageVM.ets
++++ b/features/calories/src/main/ets/viewModels/DietPlanPageVM.ets
+@@ -1,4 +1,4 @@
+-import { RouterMap, RouterModule } from 'commonlib';
++import { BreakpointModel, BreakpointType, RouterMap, RouterModule } from 'commonlib';
+ import {
+   addCustomFood,
+   addDietPlans,
+@@ -9,6 +9,7 @@ import {
+   queryFoodCategory,
+ } from 'network';
+ import { FoodCalories, FoodCategory } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
+ import { ToastDialog as promptAction } from '@hw-agconnect/ui-toast';
+ 
+ @ObservedV2
+@@ -38,6 +39,13 @@ export class DietPlanPageVM {
+     { value: '中午加餐', icon: $r('app.media.ic_checked') },
+     { value: '晚上加餐', icon: $r('app.media.ic_checked') }]
+   keyboardList: Array<string> = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '.']
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 2,
++    xl: 2,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   init() {
+     queryFoodCategory().then(res => {
+@@ -199,4 +207,9 @@ export class DietPlanPageVM {
+       }
+     })
+   }
+-}
++
++  @Computed
++  get getLines() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++}
+\ No newline at end of file
+diff --git a/features/calories/src/main/ets/viewModels/HealthyPageVM.ets b/features/calories/src/main/ets/viewModels/HealthyPageVM.ets
+index 33ba7dc..cad47af 100644
+--- a/features/calories/src/main/ets/viewModels/HealthyPageVM.ets
++++ b/features/calories/src/main/ets/viewModels/HealthyPageVM.ets
+@@ -1,4 +1,6 @@
++import { BreakpointModel, BreakpointType } from 'commonlib';
+ import { RecipesTypes } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ @ObservedV2
+ export class HealthyPageVM {
+@@ -48,4 +50,16 @@ export class HealthyPageVM {
+     }
+   ];
+   @Trace todayCalories = 0;
+-}
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 1,
++    lg: 2,
++    xl: 2,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++
++  @Computed
++  get getLines() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++}
+\ No newline at end of file
+diff --git a/features/calories/src/main/ets/viewModels/HealthyRecipesPageVM.ets b/features/calories/src/main/ets/viewModels/HealthyRecipesPageVM.ets
+index 3acc52d..647bf25 100644
+--- a/features/calories/src/main/ets/viewModels/HealthyRecipesPageVM.ets
++++ b/features/calories/src/main/ets/viewModels/HealthyRecipesPageVM.ets
+@@ -1,4 +1,6 @@
++import { BreakpointModel, BreakpointType } from 'commonlib';
+ import { queryRecipeList, RecipeBriefInfo } from 'network';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ @ObservedV2
+ export class HealthyRecipesPageVM {
+@@ -10,6 +12,13 @@ export class HealthyRecipesPageVM {
+   @Trace title: string = '减脂';
+   @Trace icon: string = 'ic_reduce_fat_icon1';
+   @Trace fontColor: string = '';
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 3,
++    xl: 3,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   public async getDishesList(keyword: string = '') {
+     if(keyword === '精选推荐') {
+@@ -20,4 +29,10 @@ export class HealthyRecipesPageVM {
+       this.recipeList = res.data;
+     }
+   }
+-}
++
++  @Computed
++  get getLanes() {
++    let lanes = this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++    return lanes;
++  }
++}
+\ No newline at end of file
+diff --git a/features/calories/src/main/ets/viewModels/SearchFoodPageVM.ets b/features/calories/src/main/ets/viewModels/SearchFoodPageVM.ets
+index fdbeb75..0b659a8 100644
+--- a/features/calories/src/main/ets/viewModels/SearchFoodPageVM.ets
++++ b/features/calories/src/main/ets/viewModels/SearchFoodPageVM.ets
+@@ -1,7 +1,8 @@
+-import { RouterMap, RouterModule } from 'commonlib';
++import { BreakpointModel, BreakpointType, RouterMap, RouterModule } from 'commonlib';
+ import { addDietPlans, FoodPlanCaloriesBody, searchFoodByName } from 'network';
+ import { FoodCalories } from '../types/Index';
+ import { ToastDialog as promptAction } from '@hw-agconnect/ui-toast';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ @ObservedV2
+ export class SearchFoodPageVM {
+@@ -21,6 +22,24 @@ export class SearchFoodPageVM {
+     { value: '晚上加餐', icon: $r('app.media.ic_checked') }]
+   keyboardList: Array<string> = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0']
+ 
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++
++  @Computed
++  get getWidth() {
++    if(this.breakPointModel.currentBreakpoint === 'sm') {
++      return 72
++    }
++    return 100
++  }
++
++  @Computed
++  get getHeight() {
++    if(this.breakPointModel.currentBreakpoint === 'sm') {
++      return 48
++    }
++    return 62
++  }
++
+   init() {
+     let params = RouterModule.getNavParam<Record<string, object>>(RouterMap.SEARCH_FOOD_PAGE)
+     this.selectFoods = (params?.selectFoods as FoodCalories[] | undefined) ?? []
+@@ -95,4 +114,4 @@ export class SearchFoodPageVM {
+       }
+     })
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/features/classification/src/main/ets/components/BottomZone.ets b/features/classification/src/main/ets/components/BottomZone.ets
+index d3e30a8..f4bcf8a 100644
+--- a/features/classification/src/main/ets/components/BottomZone.ets
++++ b/features/classification/src/main/ets/components/BottomZone.ets
+@@ -29,7 +29,11 @@ export struct BottomZone {
+   submitResult(count: number, content: string) {
+     this.dishesVm.addComment(content, count);
+     this.isShow = false;
+-    this.dishesVm.scroller.scrollEdge(Edge.Bottom)
++    if (this.dishesVm.breakPoint === 'sm') {
++      this.dishesVm.scroller.scrollEdge(Edge.Bottom)
++    } else {
++      this.dishesVm.stepScroller.scrollEdge(Edge.Bottom)
++    }
+     this.dishesVm.commentsScroller.scrollEdge(Edge.Top);
+   }
+ 
+@@ -77,7 +81,11 @@ export struct BottomZone {
+       .onClick(() => {
+         this.dishesVm.isFullScreen = false;
+         setTimeout(() => {
+-          this.dishesVm.scroller.scrollEdge(Edge.Bottom)
++          if (this.dishesVm.breakPoint === 'sm') {
++            this.dishesVm.scroller.scrollEdge(Edge.Bottom)
++          } else {
++            this.dishesVm.stepScroller.scrollEdge(Edge.Bottom)
++          }
+         }, 200)
+       })
+ 
+diff --git a/features/classification/src/main/ets/pages/ClassificationPage.ets b/features/classification/src/main/ets/pages/ClassificationPage.ets
+index e8d7dd3..3a8e357 100644
+--- a/features/classification/src/main/ets/pages/ClassificationPage.ets
++++ b/features/classification/src/main/ets/pages/ClassificationPage.ets
+@@ -40,17 +40,21 @@ struct ClassificationPage {
+           .fontFamily('HarmonyHeiTi')
+           .height(56)
+         Row() {
+-          Image($r('app.media.ic_title_search'))
+-            .width(40)
+-            .height(40)
+-            .onClick(() => {
+-              RouterModule.push(RouterMap.SEARCH)
+-            })
+-          Blank()
+-            .id('classification_search_entry_wide')
+-            .width(0)
+-            .height(0)
+-            .visibility(Visibility.None)
++          if(this.vm.gridCount === 5) {
++            Search({ placeholder: '输入关键词' })
++              .width(400)
++              .id('classification_search_entry_wide')
++              .onClick(() => {
++                RouterModule.push(RouterMap.SEARCH)
++              })
++          } else {
++            Image($r('app.media.ic_title_search'))
++              .width(40)
++              .height(40)
++              .onClick(() => {
++                RouterModule.push(RouterMap.SEARCH)
++              })
++          }
+ 
+           Image($r('app.media.ic_title_menu'))
+             .width(40)
+@@ -68,6 +72,7 @@ struct ClassificationPage {
+       LinkCategory({
+         recipeCategoryList: this.vm.recipeCategoryList,
+         currentIndex: this.vm.currentIndex,
++        gridCount: this.vm.gridCount,
+         onRecipeClick: (listItem, index, name) => {
+           this.onColumnClicked(listItem.id.toString(), `recipes_flow_${listItem.id}_${name}_${index}`, listItem.title)
+         },
+diff --git a/features/classification/src/main/ets/pages/DishesPage.ets b/features/classification/src/main/ets/pages/DishesPage.ets
+index ec0572f..c634750 100644
+--- a/features/classification/src/main/ets/pages/DishesPage.ets
++++ b/features/classification/src/main/ets/pages/DishesPage.ets
+@@ -70,7 +70,7 @@ struct DishesPage {
+         Stack({ alignContent: Alignment.Bottom }) {
+           Scroll(this.vm.scroller) {
+             Flex({
+-              direction: FlexDirection.Column,
++              direction: this.vm.breakPoint === 'sm' ? FlexDirection.Column : FlexDirection.Row,
+               justifyContent: FlexAlign.SpaceBetween
+             }) {
+               Scroll() {
+@@ -102,6 +102,7 @@ struct DishesPage {
+                           isSlider: true,
+                           showPip: this.vm.showPip,
+                           isFullScreen: this.vm.isFullScreen,
++                          breakPoint: this.vm.breakPoint,
+                           detailScroller: this.vm.scroller,
+                           isStop: this.vm.isStop,
+                           showFullScreen: () => {
+@@ -179,13 +180,13 @@ struct DishesPage {
+                       }
+                       .width('100%')
+                       .clip(true)
+-                      .height(this.vm.isFullScreen ? '100%' : '60%')
++                      .height(this.vm.isFullScreen ? '100%' : this.vm.breakPoint === 'sm' ? '60%' : '100%')
+                       .draggable(false)
+                     }
+                   } else {
+                     if (this.vm.recipeDetail?.thumbnail.includes('.png')) {
+                       Image(this.vm.recipeDetail?.thumbnail)
+-                        .imageStyles()
++                        .imageStyles(this.vm.breakPoint)
+                         .onClick(() => {
+                           this.options
+                             .setImageList([new SourceImageModel({
+@@ -196,7 +197,7 @@ struct DishesPage {
+                         })
+                     } else {
+                       Image($r(`app.media.${this.vm.recipeDetail?.thumbnail}`))
+-                        .imageStyles()
++                        .imageStyles(this.vm.breakPoint)
+                         .onClick(() => {
+                           this.options
+                             .setImageList([new SourceImageModel({
+@@ -208,34 +209,40 @@ struct DishesPage {
+                     }
+                   }
+                   if (!this.vm.isFullScreen) {
+-                    BasicInfo({ dishesVm: this.vm })
++                    if(this.vm.breakPoint === 'sm' || this.vm.recipeDetail?.thumbnail) {
++                      BasicInfo({ dishesVm: this.vm })
++                    }
+                   }
+                 }
+               }
+               .id('dishes_basic_pane')
+-              .scrollable(ScrollDirection.None)
++              .scrollable(this.vm.breakPoint === 'sm' ? ScrollDirection.None : ScrollDirection.Vertical)
+               .scrollBar(BarState.Off)
+               .onDidScroll(() => {
+               })
+-              .margin({ top: 0 })
++              .margin({ top: this.vm.breakPoint === 'sm'|| this.vm.recipeDetail?.video ? 0 : 90 })
+ 
+               // 烹饪步骤
+               if (!this.vm.isFullScreen) {
+                 Scroll(this.vm.stepScroller) {
+                   Column() {
++                    if(this.vm.breakPoint !== 'sm' && !this.vm.recipeDetail?.thumbnail) {
++                      BasicInfo({ dishesVm: this.vm })
++                    }
++
+                     DishesStep({ dishesVm: this.vm, isShowDishModel: true })
+                     this.commentBuilder()
+                   }
+                 }
+                 .id('dishes_steps_pane')
+-                .scrollable(ScrollDirection.None)
++                .scrollable(this.vm.breakPoint === 'sm' ? ScrollDirection.None : ScrollDirection.Vertical)
+                 .scrollBar(BarState.Off)
+-                .margin({ top: 0 })
++                .margin({ top: this.vm.breakPoint === 'sm' ? 0 : 90 })
+               }
+             }
+             .width('100%')
+           }
+-          .scrollable(ScrollDirection.Vertical)
++          .scrollable(this.vm.breakPoint === 'sm' ? ScrollDirection.Vertical : ScrollDirection.None)
+           .edgeEffect(EdgeEffect.Spring)
+           .scrollBar(BarState.Off)
+           .layoutWeight(1)
+@@ -249,19 +256,20 @@ struct DishesPage {
+           })
+           // 底部互动专区
+           BottomZone({ dishesVm: this.vm })
+-            .width('100%')
++            .width(this.vm.breakPoint === 'lg' && !this.vm.isFullScreen ? '50%' : '100%')
+         }
+-        .alignContent(Alignment.BottomEnd)
++        .alignContent(this.vm.breakPoint === 'sm' || this.vm.breakPoint === 'lg' ?
++          Alignment.BottomEnd : Alignment.Bottom)
+         .layoutWeight(1)
+       }
+       .backgroundColor($r('sys.color.comp_background_gray'))
+       .height('100%')
+ 
+-      Image(this.vm.recipeDetail?.video ?
++      Image(this.vm.breakPoint === 'sm' || this.vm.recipeDetail?.video ?
+         $r('app.media.ic_left_arrow') : $r('app.media.ic_left_black_arrow'))
+         .width(40)
+         .height(40)
+-        .margin({ top: 40, left: 8 })
++        .margin({ top: 40, left: this.vm.dishMargin })
+         .onClick(() => {
+           RouterModule.pop();
+         })
+@@ -327,7 +335,11 @@ struct DishesPage {
+   submitResult(count: number, content: string) {
+     this.vm.addComment(content, count);
+     this.isShow = false;
+-    this.vm.scroller.scrollEdge(Edge.Bottom)
++    if (this.vm.breakPoint === 'sm') {
++      this.vm.scroller.scrollEdge(Edge.Bottom)
++    } else {
++      this.vm.stepScroller.scrollEdge(Edge.Bottom)
++    }
+     this.vm.commentsScroller.scrollEdge(Edge.Top);
+   }
+ 
+@@ -381,9 +393,10 @@ function textStyles(isFullScreen: boolean) {
+ }
+ 
+ @Extend(Image)
+-function imageStyles() {
+-  .width('100%')
+-  .borderRadius(0)
++function imageStyles(breakPoint: string) {
++  .width(breakPoint === 'sm' ? '100%' : '90%')
++  .borderRadius(breakPoint === 'sm' ? 0 : 16)
++  // .margin({ top: breakPoint === 'sm' ? 0 : 80 })
+   .height(290)
+   .clip(true)
+   .objectFit(ImageFit.Cover)
+diff --git a/features/classification/src/main/ets/pages/DishesStep.ets b/features/classification/src/main/ets/pages/DishesStep.ets
+index 64f342c..5d29d66 100644
+--- a/features/classification/src/main/ets/pages/DishesStep.ets
++++ b/features/classification/src/main/ets/pages/DishesStep.ets
+@@ -55,7 +55,7 @@ export struct DishesStep {
+         Divider().strokeWidth('1px')
+       }, (item: RecipeStep, index) => item.stepNumber + item.description);
+     }
+-    .margin({ left: 0 })
++    .margin({ left: this.dishesVm.breakPoint === 'sm' ? 0 : 12 })
+     .padding({ left: 16, right: 16})
+   }
+ }
+@@ -64,4 +64,4 @@ function imageStyles(isShowDishModel: boolean) {
+   .size({ width: isShowDishModel ? '100%' : 120, height: isShowDishModel ? 305 : 100 })
+   .borderRadius(16)
+   .margin({ top: 16 })
+-}
++}
+\ No newline at end of file
+diff --git a/features/classification/src/main/ets/viewModels/ClassificationVM.ets b/features/classification/src/main/ets/viewModels/ClassificationVM.ets
+index 355d458..13d36e8 100644
+--- a/features/classification/src/main/ets/viewModels/ClassificationVM.ets
++++ b/features/classification/src/main/ets/viewModels/ClassificationVM.ets
+@@ -1,5 +1,7 @@
++import { BreakpointModel, BreakpointType } from 'commonlib';
+ import { RecipeCategory } from 'link_category';
+ import { queryRecipeCategory } from 'network';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ const TAG = '[ClassificationVM]';
+ 
+@@ -8,6 +10,13 @@ export class ClassificationVM {
+   @Trace recipeCategoryList: RecipeCategory[] = []
+   @Trace currentIndex: number = 0
+   private static _instance: ClassificationVM;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 3,
++    md: 4,
++    lg: 5,
++    xl: 5,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   public static get instance() {
+     if (!ClassificationVM._instance) {
+@@ -27,4 +36,9 @@ export class ClassificationVM {
+   changeCurrentIndex(index: number) {
+     this.currentIndex = index
+   }
++
++  @Computed
++  get gridCount() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/features/classification/src/main/ets/viewModels/DishesVM.ets b/features/classification/src/main/ets/viewModels/DishesVM.ets
+index 4dd8336..f51346d 100644
+--- a/features/classification/src/main/ets/viewModels/DishesVM.ets
++++ b/features/classification/src/main/ets/viewModels/DishesVM.ets
+@@ -1,6 +1,8 @@
+ import {
+   AccountUtil,
+   AppStorageMap,
++  BreakpointModel,
++  BreakpointType,
+   CommonConstants,
+   GlobalContextUtils,
+   Logger,
+@@ -12,7 +14,7 @@ import {
+ } from 'commonlib';
+ import { addCollection, changeFollowers, queryRecipeDetail, RecipeDetail, removeCollection } from 'network';
+ import { BasketList } from '../types/Index';
+-import { PersistenceV2 } from '@kit.ArkUI';
++import { AppStorageV2, PersistenceV2 } from '@kit.ArkUI';
+ import { common } from '@kit.AbilityKit';
+ import { LongTakeAnimationProperties, LongTakeTransitionParam } from 'module_transition';
+ import { MovingPhotoViewController, photoAccessHelper } from '@kit.MediaLibraryKit';
+@@ -30,6 +32,7 @@ export class DishesVM {
+   stepScroller: Scroller = new Scroller();
+   private context: common.UIAbilityContext = GlobalContextUtils.globalUIAbilityContext;
+   private rdbManager: RdbManager = new RdbManager(this.context);
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+   @Trace indexValue: number = -1;
+   @Trace longTakeSession: LongTakeAnimationProperties = new LongTakeAnimationProperties();
+   @Trace longTakeTransitionParam: LongTakeTransitionParam | undefined = undefined;
+@@ -43,6 +46,18 @@ export class DishesVM {
+   controller: MovingPhotoViewController = new MovingPhotoViewController();
+   videoController: VideoController = new VideoController();
+   commentsScroller: ListScroller = new ListScroller();
++  sliderHeight: BreakpointType<string> = new BreakpointType<string>({
++    sm: '92%',
++    md: '97%',
++    lg: '92%',
++    xl: '92%',
++  });
++  marginLeft: BreakpointType<number> = new BreakpointType<number>({
++    sm: 8,
++    md: 20,
++    lg: 28,
++    xl: 28,
++  });
+ 
+   async init() {
+     let recipeRouter = RouterModule.getNavParam<RecipeDetail>(RouterMap.DISHES)
+@@ -197,4 +212,19 @@ export class DishesVM {
+   showFullScreen() {
+     this.isFullScreen = true;
+   }
++
++  @Computed
++  get breakPoint() {
++    return this.breakPointModel.currentBreakpoint;
++  }
++
++  @Computed
++  get heightPercent() {
++    return this.sliderHeight.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
++  @Computed
++  get dishMargin() {
++    return this.marginLeft.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/features/home/src/main/ets/models/WindowModels.ets b/features/home/src/main/ets/models/WindowModels.ets
+new file mode 100644
+index 0000000..46b1994
+--- /dev/null
++++ b/features/home/src/main/ets/models/WindowModels.ets
+@@ -0,0 +1,10 @@
++/**
++ * 窗口持久化
++ */
++@ObservedV2
++export class WindowModels {
++  @Trace windowTopPadding: number = 40;
++  @Trace windowBottomPadding: number = 28;
++  @Trace windowWidth: number = 0;
++  @Trace windowHeight: number = 0;
++}
+\ No newline at end of file
+diff --git a/features/home/src/main/ets/pages/FollowersPage.ets b/features/home/src/main/ets/pages/FollowersPage.ets
+index 6ee3e11..f4f59b6 100644
+--- a/features/home/src/main/ets/pages/FollowersPage.ets
++++ b/features/home/src/main/ets/pages/FollowersPage.ets
+@@ -49,9 +49,9 @@ struct FollowersPage {
+       .contentStartOffset(12)
+       .contentEndOffset(12)
+       .scrollBar(BarState.Off)
+-      .lanes(1)
++      .lanes(this.vm.getLanes)
+     }
+     .title(buildTitleBar(`${this.vm.authorName}关注的人`), { paddingStart: LengthMetrics.vp(16) })
+     .padding({top: 40})
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/features/home/src/main/ets/pages/HomePage.ets b/features/home/src/main/ets/pages/HomePage.ets
+index 53389c1..f6886ac 100644
+--- a/features/home/src/main/ets/pages/HomePage.ets
++++ b/features/home/src/main/ets/pages/HomePage.ets
+@@ -83,6 +83,23 @@ struct HomePage {
+ 
+   build() {
+     NavDestination() {
++      if(this.vm.gridCount === 4) {
++        BaseHeader({
++          showSearch: this.vm.isSearchVisible,
++          showRightMenu: this.vm.isSearchVisible,
++          searchResults: this.vm.searchResults,
++          subTabIndex: this.vm.subTabIndex,
++          themeColor: this.vm.themeColor,
++          showButton: true,
++          showBgColor: this.vm.showBgColor,
++          gridCount: this.vm.gridCount,
++          changeRecipes: async (index: number, item: string) => {
++            this.changeRecipes(index, item)
++          },
++        })
++          .backgroundColor($r('sys.color.comp_background_gray'))
++      }
++
+       Stack({ alignContent: Alignment.TopStart }) {
+         Scroll(this.vm.scroller) {
+           Column() {
+@@ -94,7 +111,7 @@ struct HomePage {
+                     .height('100%')
+                     .objectFit(ImageFit.Cover)
+                 }
+-                .borderRadius(0)
++                .borderRadius(this.vm.gridCount === 4 ? 16 : 0)
+                 .clip(true)
+                 .height('100%')
+                 .id(`home_banner_item_${index}`)
+@@ -102,11 +119,11 @@ struct HomePage {
+             }
+             .id('home_banner_swiper')
+             .width('100%')
+-            .height(320)
++            .height(this.vm.gridCount === 2 ? 320 : 270)
+             .itemSpace(12)
+-            .prevMargin(0)
+-            .nextMargin(0)
+-            .displayCount(1)
++            .prevMargin(this.vm.getMargin)
++            .nextMargin(this.vm.getMargin)
++            .displayCount(this.vm.gridCount / 2)
+             .autoPlay(true)
+             .loop(true)
+             .indicator( // 设置圆点导航点样式
+@@ -194,7 +211,8 @@ struct HomePage {
+           }
+         })
+ 
+-        BaseHeader({
++        if(this.vm.gridCount === 2) {
++          BaseHeader({
+             showSearch: this.vm.isSearchVisible,
+             showRightMenu: this.vm.isSearchVisible,
+             searchResults: this.vm.searchResults,
+@@ -205,14 +223,15 @@ struct HomePage {
+             changeRecipes: async (index: number, item: string) => {
+               this.changeRecipes(index, item)
+             },
+-        })
+-          .linearGradient({
++          })
++            .linearGradient({
+               angle: 180,
+               colors: this.vm.showBgColor ?
+                 [['rgba(0, 0, 0, 0)', 0],['rgba(0, 0, 0, 0)', 1]] : [['rgba(0, 0, 0, 0.6)', 0],['rgba(0, 0, 0, 0)', 1]],
+             })
+             .backgroundColor(this.vm.isSearchVisible || this.vm.showBgColor ? $r('sys.color.comp_background_gray') : '')
+-          .opacity(this.vm.bgOpacity)
++            .opacity(this.vm.bgOpacity)
++        }
+       }
+     }
+     .hideTitleBar(true)
+diff --git a/features/home/src/main/ets/viewModels/BloggerProfilePageVM.ets b/features/home/src/main/ets/viewModels/BloggerProfilePageVM.ets
+index ba02d8a..a4432b6 100644
+--- a/features/home/src/main/ets/viewModels/BloggerProfilePageVM.ets
++++ b/features/home/src/main/ets/viewModels/BloggerProfilePageVM.ets
+@@ -1,8 +1,9 @@
+ import { TabIndexEnum } from 'base_ui';
+-import { AccountUtil, RouterMap, RouterModule } from 'commonlib';
++import { AccountUtil, BreakpointModel, BreakpointType, RouterMap, RouterModule } from 'commonlib';
+ import { LazyDataSource, RecipeBriefInfo } from 'featured_recipes';
+ import { changeFollowers, getBloggerInfo } from 'network';
+ import { BloggerInfo } from 'personal_homepage';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ const TAG = '[BloggerProfilePageVM]';
+ 
+@@ -12,6 +13,13 @@ export class BloggerProfilePageVM {
+   @Trace recipeList: LazyDataSource<RecipeBriefInfo> = new LazyDataSource();
+   @Trace currentIndex: number = 1
+   @Trace isFollower: boolean = false
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 2,
++    md: 4,
++    lg: 4,
++    xl: 4,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   init() {
+     let params = RouterModule.getNavParam<Record<string, number>>(RouterMap.BLOGGER_PROFILE_PAGE)
+@@ -47,4 +55,8 @@ export class BloggerProfilePageVM {
+     this.init()
+   }
+ 
++  @Computed
++  get gridCount() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/features/home/src/main/ets/viewModels/FollowersPageVM.ets b/features/home/src/main/ets/viewModels/FollowersPageVM.ets
+index 24a6ac3..11876a8 100644
+--- a/features/home/src/main/ets/viewModels/FollowersPageVM.ets
++++ b/features/home/src/main/ets/viewModels/FollowersPageVM.ets
+@@ -1,6 +1,7 @@
+-import { RouterMap, RouterModule } from 'commonlib';
++import { BreakpointModel, BreakpointType, RouterMap, RouterModule } from 'commonlib';
+ import { getBloggerFollowers } from 'network';
+ import { BloggerFollowerClz } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
+ 
+ const TAG = '[FollowersPageVM]';
+ 
+@@ -8,6 +9,13 @@ const TAG = '[FollowersPageVM]';
+ export class FollowersPageVM {
+   @Trace followerList: BloggerFollowerClz[] = []
+   @Trace authorName: string = ''
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 3,
++    xl: 3,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   init() {
+     let params = RouterModule.getNavParam<Record<string, number | string>>(RouterMap.FOLLOWERS_PAGE)
+@@ -22,4 +30,8 @@ export class FollowersPageVM {
+     })
+   }
+ 
++  @Computed
++  get getLanes() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/features/home/src/main/ets/viewModels/HomePageVM.ets b/features/home/src/main/ets/viewModels/HomePageVM.ets
+index 9d97c14..ce4e6c1 100644
+--- a/features/home/src/main/ets/viewModels/HomePageVM.ets
++++ b/features/home/src/main/ets/viewModels/HomePageVM.ets
+@@ -1,6 +1,8 @@
+-import { AccountUtil, GlobalContextUtils, UserInfo } from 'commonlib';
++import { AccountUtil, BreakpointModel, BreakpointType, GlobalContextUtils, UserInfo } from 'commonlib';
+ import { LazyDataSource, TabItem } from 'featured_recipes';
+ import { deleteMyRecipe, queryRecipeList, RecipeBriefInfo } from 'network';
++import { AppStorageV2 } from '@kit.ArkUI';
++import { WindowModels } from '../models/WindowModels';
+ 
+ const TAG = '[HomePageVM]';
+ 
+@@ -12,6 +14,7 @@ export class HomePageVM {
+   @Trace isRefreshing: boolean = false;
+   @Trace isLoading: boolean = false;
+   @Trace hasMore: boolean = true;
++  @Trace breakpoint: string = 'sm';
+   @Trace tabList: TabItem[] = [
+     {
+       label: '家常菜',
+@@ -37,6 +40,19 @@ export class HomePageVM {
+   // 搜索框是否可见
+   @Trace isSearchVisible: boolean = false
+   @Trace totalCount = 75; //实际以接口为准
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 2,
++    md: 2,
++    lg: 4,
++    xl: 4,
++  });
++  marginOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 0,
++    md: 0,
++    lg: 88,
++    xl: 88,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+   @Trace userInfo: UserInfo = AccountUtil.getUserInfo();
+   @Trace searchResults: string[] = ['精选推荐', '下饭菜', '快手菜', '减脂餐', '家常菜', '豆制品', '蔬菜'];
+   @Trace tabBarScroller: Scroller = new Scroller();
+@@ -44,6 +60,7 @@ export class HomePageVM {
+   @Trace themeColor: ResourceColor = '#FD4238';
+   @Trace scroller: Scroller = new Scroller();
+   @Trace recipesTitle: string = '精选推荐';
++  @Trace windowModel: WindowModels = AppStorageV2.connect(WindowModels, () => new WindowModels())!;
+   @Trace showBgColor: boolean = false;
+   @Trace bgOpacity: number = 1;
+   private static _instance: HomePageVM;
+@@ -95,4 +112,14 @@ export class HomePageVM {
+     })
+   }
+ 
++
++  @Computed
++  get gridCount() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
++  @Computed
++  get getMargin() {
++    return this.marginOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/features/mine/src/main/ets/components/Recipes.ets b/features/mine/src/main/ets/components/Recipes.ets
+index 01feb88..eb00ecc 100644
+--- a/features/mine/src/main/ets/components/Recipes.ets
++++ b/features/mine/src/main/ets/components/Recipes.ets
+@@ -1,11 +1,26 @@
+-import { RouterMap, RouterModule } from 'commonlib';
++import { BreakpointModel, BreakpointType, RouterMap, RouterModule } from 'commonlib';
+ import { RecipeItem } from '../types/Index';
++import { AppStorageV2 } from '@kit.ArkUI';
+ import { VideoView } from 'featured_recipes';
+ import { LoneTakeAnimationsTransition, LongTakeTransitionParam } from 'module_transition';
+ 
+ @ComponentV2
+ export struct Recipes {
+   @Param @Require recipeList: RecipeItem[];
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 1,
++    md: 2,
++    lg: 3,
++    xl: 3,
++  });
++
++  @Computed
++  get getLanes() {
++    let lanes = this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++    return lanes;
++  }
++
+   private onColumnClicked(indexValue: string, snapShotComponentId: string): void {
+     let param: Record<string, Object> = {};
+     let clickedIndex = parseInt(indexValue);
+@@ -77,7 +92,7 @@ export struct Recipes {
+                           .fontSize(10)
+                           .fontColor($r('sys.color.font_secondary'))
+                           .backgroundColor($r('sys.color.comp_background_tertiary'))
+-                          .padding(4)
++                          .padding(this.breakPointModel.currentBreakpoint === 'md' ? 2 : 4)
+                           .borderRadius(4)
+                       }, (item: string) => item);
+                     }
+@@ -124,7 +139,7 @@ export struct Recipes {
+               .id(`recipes_flow_${item.id}_${index}`)
+             }, (item: RecipeItem) => item.title);
+           }
+-          .lanes(1)
++          .lanes(this.getLanes)
+ 
+           Text('~~我已经到底了~~').fontSize(12).margin({ top: 24 }).opacity(0.6);
+         };
+@@ -146,4 +161,4 @@ export struct Recipes {
+       bottom: 12,
+     })
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/features/mine/src/main/ets/components/RecipesHeader.ets b/features/mine/src/main/ets/components/RecipesHeader.ets
+index f6ea1ed..74740bd 100644
+--- a/features/mine/src/main/ets/components/RecipesHeader.ets
++++ b/features/mine/src/main/ets/components/RecipesHeader.ets
+@@ -6,6 +6,7 @@ import { RouterMap, RouterModule } from 'commonlib';
+ export struct RecipesHeader {
+   @Param isStickyEd: boolean = false
+   @Param currentIndex: number = 1
++  @Param gridCount: number = 2
+   @Event changeTabs: (index: number) => void = () => {
+   };
+ 
+@@ -19,12 +20,20 @@ export struct RecipesHeader {
+       })
+         .align(Alignment.Center)
+ 
+-      Image($r('app.media.ic_title_search'))
+-        .width(40)
+-        .height(40)
+-        .onClick(() => {
+-          RouterModule.push(RouterMap.SEARCH)
+-        })
++      if(this.gridCount === 2) {
++        Image($r('app.media.ic_title_search'))
++          .width(40)
++          .height(40)
++          .onClick(() => {
++            RouterModule.push(RouterMap.SEARCH)
++          })
++      } else {
++        Search({ placeholder: '输入关键词' })
++          .width(328)
++          .onClick(() => {
++            RouterModule.push(RouterMap.SEARCH)
++          })
++      }
+     }
+     .id('mine_recipes_header')
+     .justifyContent(FlexAlign.SpaceBetween)
+diff --git a/features/mine/src/main/ets/pages/MinePage.ets b/features/mine/src/main/ets/pages/MinePage.ets
+index a47bd9f..1fe668d 100644
+--- a/features/mine/src/main/ets/pages/MinePage.ets
++++ b/features/mine/src/main/ets/pages/MinePage.ets
+@@ -126,6 +126,7 @@ struct MinePage {
+             // 滚动流中的普通态 吸顶后被吸顶层覆盖
+             RecipesHeader({
+               currentIndex: this.vm.currentIndex,
++              gridCount: this.vm.gridCount,
+               changeTabs: (index: number) => {
+                 this.vm.changeTabs(index)
+                 this.vm.exitDeleteMode()
+@@ -199,6 +200,7 @@ struct MinePage {
+           RecipesHeader({
+             isStickyEd: true,
+             currentIndex: this.vm.currentIndex,
++            gridCount: this.vm.gridCount,
+             changeTabs: (index: number) => {
+               this.vm.changeTabs(index)
+             },
+diff --git a/features/mine/src/main/ets/pages/PrivacyPolicyDetailPage.ets b/features/mine/src/main/ets/pages/PrivacyPolicyDetailPage.ets
+index fe909b4..2fb5247 100644
+--- a/features/mine/src/main/ets/pages/PrivacyPolicyDetailPage.ets
++++ b/features/mine/src/main/ets/pages/PrivacyPolicyDetailPage.ets
+@@ -1,5 +1,5 @@
+-import { buildTitleBar } from 'commonlib';
+-import { LengthMetrics } from '@kit.ArkUI';
++import { BreakpointModel, BreakpointType, buildTitleBar } from 'commonlib';
++import { AppStorageV2, LengthMetrics } from '@kit.ArkUI';
+ 
+ @Builder
+ export function PrivacyPolicyDetailPageBuilder() {
+@@ -8,6 +8,19 @@ export function PrivacyPolicyDetailPageBuilder() {
+ 
+ @ComponentV2
+ export struct PrivacyPolicyDetailPage {
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 16,
++    md: 16,
++    lg: 238,
++    xl: 238,
++  });
++
++  @Computed
++  get columnPadding() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
+   build() {
+     NavDestination() {
+       Column() {
+@@ -19,9 +32,11 @@ export struct PrivacyPolicyDetailPage {
+       }
+       .height('100%')
+       .width('100%')
+-      .padding({ top: 16, bottom: 16, left: 16, right: 16 });
++      .padding({ top: this.columnPadding === 16 ? this.columnPadding : 78 , bottom: this.columnPadding,
++        left: this.columnPadding,
++        right: this.columnPadding });
+     }
+     .title(buildTitleBar('用户协议'), { paddingStart: LengthMetrics.vp(16) })
+     .padding({top: 40})
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/features/mine/src/main/ets/pages/TermsOfServicePage.ets b/features/mine/src/main/ets/pages/TermsOfServicePage.ets
+index 4ca1c34..f63867a 100644
+--- a/features/mine/src/main/ets/pages/TermsOfServicePage.ets
++++ b/features/mine/src/main/ets/pages/TermsOfServicePage.ets
+@@ -1,5 +1,5 @@
+-import { buildTitleBar } from 'commonlib';
+-import { LengthMetrics } from '@kit.ArkUI';
++import { BreakpointModel, BreakpointType, buildTitleBar } from 'commonlib';
++import { AppStorageV2, LengthMetrics } from '@kit.ArkUI';
+ 
+ @Builder
+ export function TermsOfServicePageBuilder() {
+@@ -8,6 +8,19 @@ export function TermsOfServicePageBuilder() {
+ 
+ @ComponentV2
+ export struct TermsOfServicePage {
++  @Local breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 16,
++    md: 16,
++    lg: 238,
++    xl: 238,
++  });
++
++  @Computed
++  get columnPadding() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
++
+   build() {
+     NavDestination() {
+       Scroll() {
+@@ -64,11 +77,13 @@ export struct TermsOfServicePage {
+       }
+       .edgeEffect(EdgeEffect.Spring)
+       .scrollBar(BarState.Off)
+-      .padding({ top: 16, bottom: 16, left: 16, right: 16 })
++      .padding({ top: this.columnPadding === 16 ? this.columnPadding : 78 , bottom: this.columnPadding,
++        left: this.columnPadding,
++        right: this.columnPadding })
+       .height('100%')
+       .align(Alignment.Top);
+     }
+     .title(buildTitleBar('隐私政策'), { paddingStart: LengthMetrics.vp(16) })
+     .padding({top: 40})
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/features/mine/src/main/ets/viewModels/MinePageVM.ets b/features/mine/src/main/ets/viewModels/MinePageVM.ets
+index 6cf22da..142c501 100644
+--- a/features/mine/src/main/ets/viewModels/MinePageVM.ets
++++ b/features/mine/src/main/ets/viewModels/MinePageVM.ets
+@@ -6,6 +6,8 @@ import {
+   RdbManager,
+   recipesData,
+   CommonConstants,
++  BreakpointType,
++  BreakpointModel,
+   GlobalContextUtils
+ } from 'commonlib';
+ import {
+@@ -20,6 +22,7 @@ import { recipeListMapper } from '../mapper/Index';
+ import { LazyDataSource, RecipeBriefInfo } from 'featured_recipes';
+ import { TabIndexEnum } from 'base_ui';
+ import { BloggerInfo } from 'personal_homepage';
++import { AppStorageV2 } from '@kit.ArkUI';
+ import { common } from '@kit.AbilityKit';
+ 
+ @ObservedV2
+@@ -37,6 +40,13 @@ export class MinePageVM {
+   private context: common.UIAbilityContext = GlobalContextUtils.globalUIAbilityContext;
+   private rdbManager: RdbManager = new RdbManager(this.context);
+   @Trace recipes: Array<recipesData> = [];
++  columnOptions: BreakpointType<number> = new BreakpointType<number>({
++    sm: 2,
++    md: 4,
++    lg: 4,
++    xl: 4,
++  });
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+ 
+   public static get instance() {
+     if (!MinePageVM._instance) {
+@@ -227,4 +237,9 @@ export class MinePageVM {
+     }
+   }
+ 
++
++  @Computed
++  get gridCount() {
++    return this.columnOptions.getValue(this.breakPointModel.currentBreakpoint);
++  }
+ }
+diff --git a/products/entry/src/main/ets/entryability/EntryAbility.ets b/products/entry/src/main/ets/entryability/EntryAbility.ets
+index bcaa301..9c16fe2 100644
+--- a/products/entry/src/main/ets/entryability/EntryAbility.ets
++++ b/products/entry/src/main/ets/entryability/EntryAbility.ets
+@@ -7,6 +7,7 @@ import { UtilLog } from '@hw-agconnect/util-log';
+ import { LoneTakeAnimationsTransition } from 'module_transition';
+ import { url } from '@kit.ArkTS';
+ import { notificationManager } from '@kit.NotificationKit';
++import { WindowModels } from '../models/WindowModels';
+ 
+ const TAG = '[EntryAbility]';
+ 
+@@ -121,11 +122,78 @@ export default class EntryAbility extends UIAbility {
+   }
+ 
+   async setWinConfig(windowStage: window.WindowStage) {
++    AppStorage.setOrCreate('windowStage', windowStage);
+     try {
+       let windowClass: window.Window = windowStage.getMainWindowSync();
+       await windowClass.setWindowLayoutFullScreen(true);
++      this.setAvoidArea(windowClass);
++      this.onAvoidAreaChange(windowStage);
++      this.setWindowSize(windowStage);
+     } catch (error) {
+       UtilLog.error(TAG, 'setWinConfig fail, error: ' + JSON.stringify(error));
+     }
+   }
++
++  /**
++   * 存储避让区域
++   * @param windowClass
++   */
++  setAvoidArea(windowClass: window.Window) {
++    let windowModel: WindowModels = AppStorageV2.connect(WindowModels, () => new WindowModels())!;
++    try {
++      const uiContext = windowClass.getUIContext();
++      let type = window.AvoidAreaType.TYPE_SYSTEM;
++      let avoidArea = windowClass.getWindowAvoidArea(type);
++      windowModel.windowTopPadding = uiContext.px2vp(avoidArea.topRect.height);
++      type = window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR;
++      avoidArea = windowClass.getWindowAvoidArea(type);
++      windowModel.windowBottomPadding = uiContext.px2vp(avoidArea.bottomRect.height);
++    } catch (error) {
++      UtilLog.error(TAG, 'setAvoidArea fail, error: ' + JSON.stringify(error));
++    }
++  }
++
++  /**
++   * 存储窗口大小
++   * @param windowStage
++   */
++  setWindowSize(windowStage: window.WindowStage) {
++    try {
++      let windowModel: WindowModels = AppStorageV2.connect(WindowModels, () => new WindowModels())!;
++      let windowClass: window.Window = windowStage.getMainWindowSync();
++      windowModel.windowWidth = windowClass.getWindowProperties().windowRect.width;
++      windowModel.windowHeight = windowClass.getWindowProperties().windowRect.height;
++    } catch (error) {
++      UtilLog.error(TAG, 'setWindowSize fail, error: ' + JSON.stringify(error));
++    }
++  }
++
++  /**
++   * 窗口避让区域变化监听
++   * @param windowStage
++   */
++  onAvoidAreaChange(windowStage: window.WindowStage) {
++    try {
++      let windowClass: window.Window = windowStage.getMainWindowSync();
++      windowClass.on('avoidAreaChange', () => {
++        this.setAvoidArea(windowClass);
++      });
++    } catch (e) {
++      UtilLog.error(TAG, 'Failed to onAvoidAreaChange. Cause: ' + JSON.stringify(e));
++    }
++  }
++
++  /**
++   * 取消窗口避让区域变化监听
++   */
++  offAvoidAreaChange() {
++    try {
++      let windowStage = AppStorage.get('windowStage') as window.WindowStage;
++      if (windowStage) {
++        windowStage.getMainWindowSync().off('avoidAreaChange');
++      }
++    } catch (e) {
++      UtilLog.error(TAG, 'Failed to offAvoidAreaChange. Cause: ' + JSON.stringify(e));
++    }
++  }
+ };
+diff --git a/products/entry/src/main/ets/models/WindowModels.ets b/products/entry/src/main/ets/models/WindowModels.ets
+new file mode 100644
+index 0000000..46b1994
+--- /dev/null
++++ b/products/entry/src/main/ets/models/WindowModels.ets
+@@ -0,0 +1,10 @@
++/**
++ * 窗口持久化
++ */
++@ObservedV2
++export class WindowModels {
++  @Trace windowTopPadding: number = 40;
++  @Trace windowBottomPadding: number = 28;
++  @Trace windowWidth: number = 0;
++  @Trace windowHeight: number = 0;
++}
+\ No newline at end of file
+diff --git a/products/entry/src/main/ets/pages/Index.ets b/products/entry/src/main/ets/pages/Index.ets
+index c920d70..b3320c5 100644
+--- a/products/entry/src/main/ets/pages/Index.ets
++++ b/products/entry/src/main/ets/pages/Index.ets
+@@ -1,4 +1,5 @@
+ import {
++  BreakpointUtils,
+   CommentUtil,
+   CommonConstants,
+   GlobalContextUtils,
+@@ -12,6 +13,7 @@ import { LoneTakeAnimationsTransition } from 'module_transition';
+ @ComponentV2
+ struct Index {
+   navStack: NavPathStack = RouterModule.getStack();
++  breakpoint: BreakpointUtils | null = null;
+   @Local isEnabled: boolean = true;
+ 
+   handleDark() {
+@@ -28,9 +30,15 @@ struct Index {
+     GlobalContextUtils.setUIContext('entry', this.getUIContext());
+     CommentUtil.setForegroundFlag();
+     this.handleDark();
++    this.breakpoint = new BreakpointUtils(this.getUIContext().getMediaQuery());
++    this.breakpoint?.register()
+     RouterModule.replace(RouterMap.MAIN_ENTRY)
+   }
+ 
++  aboutToDisappear(): void {
++    this.breakpoint?.unRegister();
++  }
++
+   build() {
+     Navigation(this.navStack) {
+     }
+diff --git a/products/entry/src/main/ets/viewmodels/MainEntryVM.ets b/products/entry/src/main/ets/viewmodels/MainEntryVM.ets
+index 1b8ba25..321f64e 100644
+--- a/products/entry/src/main/ets/viewmodels/MainEntryVM.ets
++++ b/products/entry/src/main/ets/viewmodels/MainEntryVM.ets
+@@ -1,4 +1,4 @@
+-import { AccountUtil, UserInfo } from 'commonlib';
++import { AccountUtil, BreakpointModel, UserInfo } from 'commonlib';
+ import { FormCardJump, TabListItem } from '../types/Types';
+ import { HomePageBuilder } from 'home';
+ import { ClassificationPageBuilder } from 'classification';
+@@ -11,6 +11,7 @@ export class MainEntryVM {
+   @Trace userInfo: UserInfo = AccountUtil.getUserInfo();
+   @Trace formCardJump: FormCardJump = AppStorageV2.connect(FormCardJump, () => new FormCardJump())!;
+   @Trace curIndex: number = 0;
++  @Trace breakPointModel: BreakpointModel = AppStorageV2.connect(BreakpointModel, () => new BreakpointModel())!;
+   public tabList: TabListItem[] = [
+     {
+       label: '首页',
+@@ -42,4 +43,9 @@ export class MainEntryVM {
+     }
+     return MainEntryVM._instance;
+   }
++
++  @Computed
++  get breakPoint() {
++    return this.breakPointModel.currentBreakpoint;
++  }
+ }
+diff --git a/products/entry/src/ohosTest/ets/test/List.test.ets b/products/entry/src/ohosTest/ets/test/List.test.ets
+index 7c90da3..34f757f 100644
+--- a/products/entry/src/ohosTest/ets/test/List.test.ets
++++ b/products/entry/src/ohosTest/ets/test/List.test.ets
+@@ -1,2 +1,3 @@
+ export default function testsuite() {
++
+ }

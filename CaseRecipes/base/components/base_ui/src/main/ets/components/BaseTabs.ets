@@ -1,0 +1,51 @@
+import { TabIndexEnum } from '../types/Index';
+
+@ComponentV2
+export struct BaseTabs {
+  @Param tabsTitle: ResourceStr[] = ['全部用料', '菜谱用料'];
+  @Param currentIndex: number = 1;
+  @Param mineWidth: number = 0;
+  @Event changeTabs: (index: number) => void = () => {
+  };
+  build() {
+    Row() {
+      Text(this.tabsTitle[0])
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.currentIndex === TabIndexEnum.FIRST ? $r('sys.color.font_primary') :
+          $r('sys.color.font_secondary'))
+        .backgroundColor(this.currentIndex === TabIndexEnum.FIRST ?
+          $r('sys.color.comp_background_primary_contrary_secondary') :
+          Color.Transparent)
+        .borderRadius(18)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+        .padding({ top: 8, bottom: 8 })
+        .height(38)
+        .onClick(() => {
+          this.changeTabs(TabIndexEnum.FIRST);
+        });
+      Text(this.tabsTitle[1])
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.currentIndex === TabIndexEnum.SECOND ? $r('sys.color.font_primary') :
+          $r('sys.color.font_secondary'))
+        .backgroundColor(this.currentIndex === TabIndexEnum.SECOND ?
+          $r('sys.color.comp_background_primary_contrary_secondary') :
+          Color.Transparent)
+        .borderRadius(18)
+        .layoutWeight(1)
+        .textAlign(TextAlign.Center)
+        .padding({ top: 8, bottom: 8 })
+        .height(38)
+        .onClick(() => {
+          this.changeTabs(TabIndexEnum.SECOND);
+        });
+    }
+    .height(40)
+    .width(this.mineWidth === 0 ? '100%' : this.mineWidth)
+    .padding(2)
+    .backgroundColor($r('sys.color.comp_background_tertiary'))
+    .borderRadius(20);
+  }
+}

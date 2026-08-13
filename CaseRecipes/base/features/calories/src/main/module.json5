@@ -1,0 +1,11 @@
+{
+  "module": {
+    "name": "calories",
+    "type": "har",
+    "routerMap": '$profile:router_map',
+    "deviceTypes": [
+      "default",
+      "tablet"
+    ]
+  }
+}

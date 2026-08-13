@@ -1,0 +1,50 @@
+{
+  "case_id": "case-recipe-derive-base",
+  "mode": "derive_base",
+  "source_base_commit": null,
+  "source_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
+  "removal_commits": [
+    "484181ee726e5eb0103f1ec5f18c1ac112ab916c"
+  ],
+  "golden_commits": [],
+  "test_commits": [
+    "8ac41af00b5eb1679fc6fe8d746bab9192557909"
+  ],
+  "generated_base_commit": "f5b18f984ef1499ff40d9aa5d8be68e2192548f6",
+  "generated_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
+  "generated_test_commit": "409f5e14d668331ad2337257388afdbe723b9d8a",
+  "golden_patch": "golden_patch.patch",
+  "test_patch": "test_patch.patch",
+  "base_project": "base",
+  "fail_to_pass": [
+    "should_home_banner_show_two_items_on_lg",
+    "should_home_featured_recipes_show_six_columns_on_lg",
+    "should_recipe_detail_show_two_columns_on_lg",
+    "should_hot_search_show_three_columns_on_lg",
+    "should_meat_search_result_show_three_columns_on_lg",
+    "should_category_recipe_grid_show_eight_columns_on_lg",
+    "should_healthy_recipe_list_show_two_columns_on_lg",
+    "should_weight_loss_recommend_show_three_columns_on_lg",
+    "should_mine_recipes_show_six_columns_on_lg",
+    "should_home_featured_recipes_show_four_columns_on_md",
+    "should_recipe_detail_show_two_columns_on_md",
+    "should_hot_search_show_two_columns_on_md",
+    "should_meat_search_result_show_two_columns_on_md",
+    "should_category_recipe_grid_show_six_columns_on_md",
+    "should_weight_loss_recommend_show_two_columns_on_md",
+    "should_mine_recipes_show_four_columns_on_md"
+  ],
+  "pass_to_pass": [
+    "should_home_banner_show_one_item_on_md",
+    "should_healthy_recipe_list_show_one_column_on_md",
+    "should_home_banner_show_one_item_on_sm",
+    "should_home_featured_recipes_show_two_columns_on_sm",
+    "should_recipe_detail_show_one_column_on_sm",
+    "should_hot_search_show_one_column_on_sm",
+    "should_meat_search_result_show_one_column_on_sm",
+    "should_category_recipe_grid_show_four_columns_on_sm",
+    "should_healthy_recipe_list_show_one_column_on_sm",
+    "should_weight_loss_recommend_show_one_column_on_sm",
+    "should_mine_recipes_show_two_columns_on_sm"
+  ]
+}

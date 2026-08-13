@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "page_show",
+      "value": "page from package"
+    },
+    {
+      "name": "agcit_huawei_recipes_personal_homepage",
+      "value": "1.0.5"
+    },
+    {
+      "name": "agcittype_huawei_recipes_personal_homepage",
+      "value": "serviceComponent"
+    },
+    {
+      "name": "agcitkid_huawei_recipes_personal_homepage",
+      "value": "agcit_huawei_recipes_featured_recipes/1.0.6"
+    }
+  ]
+}

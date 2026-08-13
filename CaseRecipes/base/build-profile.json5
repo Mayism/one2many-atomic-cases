@@ -1,0 +1,110 @@
+{
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "6.1.0(23)",
+        "targetSdkVersion": "6.1.1(24)",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./products/entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "commonlib",
+      "srcPath": "./commons/commonlib"
+    },
+    {
+      "name": "classification",
+      "srcPath": "./features/classification"
+    },
+    {
+      "name": "home",
+      "srcPath": "./features/home"
+    },
+    {
+      "name": "mine",
+      "srcPath": "./features/mine"
+    },
+    {
+      "name": "network",
+      "srcPath": "./commons/network"
+    },
+    {
+      "name": "link_category",
+      "srcPath": "./components/link_category"
+    },
+    {
+      "name": "featured_recipes",
+      "srcPath": "./components/featured_recipes"
+    },
+    {
+      "name": "home_search",
+      "srcPath": "./components/home_search"
+    },
+    {
+      "name": "calories",
+      "srcPath": "./features/calories"
+    },
+    {
+      "name": "calorie_calculation",
+      "srcPath": "./components/calorie_calculation"
+    },
+    {
+      "name": "aggregated_login",
+      "srcPath": "./components/aggregated_login"
+    },
+    {
+      "name": "base_ui",
+      "srcPath": "./components/base_ui"
+    },
+    {
+      "name": "shopping_basket",
+      "srcPath": "./components/shopping_basket"
+    },
+    {
+      "name": "upload_recipe",
+      "srcPath": "./components/upload_recipe"
+    },
+    {
+      "name": "personal_homepage",
+      "srcPath": "./components/personal_homepage"
+    },
+    {
+      "name": "module_transition",
+      "srcPath": "./components/module_transition"
+    },
+    {
+      "name": "image_preview",
+      "srcPath": "./components/image_preview"
+    }
+  ]
+}

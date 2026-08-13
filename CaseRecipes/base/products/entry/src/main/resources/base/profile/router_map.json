@@ -1,0 +1,12 @@
+{
+  "routerMap": [
+    {
+      "name": "MainEntry",
+      "pageSourceFile": "src/main/ets/pages/MainEntry.ets",
+      "buildFunction": "MainEntryBuilder",
+      "data": {
+        "description": "this is MainEntryBuilder"
+      }
+    }
+  ]
+}
