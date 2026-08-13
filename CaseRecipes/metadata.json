@@ -4,15 +4,15 @@
   "source_base_commit": null,
   "source_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
   "removal_commits": [
-    "484181ee726e5eb0103f1ec5f18c1ac112ab916c"
+    "4f9775291fb6e3be1da34b6d910b5a75b6ab8b46"
   ],
   "golden_commits": [],
   "test_commits": [
-    "8ac41af00b5eb1679fc6fe8d746bab9192557909"
+    "aa9f841de91b7dabc93755b5615e64ceb4763aaf"
   ],
-  "generated_base_commit": "f5b18f984ef1499ff40d9aa5d8be68e2192548f6",
+  "generated_base_commit": "bbcddc593a0fe6f280ac911dd1c0d295bd37064a",
   "generated_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
-  "generated_test_commit": "409f5e14d668331ad2337257388afdbe723b9d8a",
+  "generated_test_commit": "cf524f37a142b661465e5a7a0bbae3cc9eed02e8",
   "golden_patch": "golden_patch.patch",
   "test_patch": "test_patch.patch",
   "base_project": "base",

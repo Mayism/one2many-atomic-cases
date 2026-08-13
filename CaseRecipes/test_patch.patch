@@ -255,16 +255,17 @@ index 0000000..1abf293
 +  })
 +}
 diff --git a/products/entry/src/ohosTest/ets/test/List.test.ets b/products/entry/src/ohosTest/ets/test/List.test.ets
-index 7c90da3..f7460cc 100644
+index 34f757f..f7460cc 100644
 --- a/products/entry/src/ohosTest/ets/test/List.test.ets
 +++ b/products/entry/src/ohosTest/ets/test/List.test.ets
-@@ -1,2 +1,11 @@
+@@ -1,3 +1,11 @@
+-export default function testsuite() {
 +import smPassToPass from './SmPassToPass.test';
 +import mdPassToPass from './MdPassToPass.test';
 +import mdFailToPass from './MdFailToPass.test';
 +import lgFailToPass from './LgFailToPass.test';
-+
- export default function testsuite() {
+ 
++export default function testsuite() {
 +  smPassToPass();
 +  mdPassToPass();
 +  mdFailToPass();
@@ -535,12 +536,12 @@ index 0000000..3e5fa61
 +}
 diff --git a/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
 new file mode 100644
-index 0000000..320ed04
+index 0000000..db857b8
 --- /dev/null
 +++ b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
-@@ -0,0 +1,204 @@
+@@ -0,0 +1,226 @@
 +import { beforeAll, describe, expect, it } from '@ohos/hypium';
-+import { MatchPattern, ON } from '@kit.TestKit';
++import { Component, MatchPattern, ON } from '@kit.TestKit';
 +import { hilog } from '@kit.PerformanceAnalysisKit';
 +import { TestHelper } from './TestHelper';
 +
@@ -617,8 +618,29 @@ index 0000000..320ed04
 +        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
 +        await recipe.click();
 +        const basicPane = await driver.waitForComponent(ON.id('dishes_basic_pane'), WAIT_TIME);
-+        const stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
 +        const basicBounds = await basicPane.getBounds();
++        let stepsPane: Component | null = null;
++        try {
++          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
++        } catch (_) {
++          const displaySize = await driver.getDisplaySize();
++          for (let index = 0; index < 4 && stepsPane === null; index++) {
++            await driver.swipe(
++              displaySize.x / 2,
++              displaySize.y * 0.8,
++              displaySize.x / 2,
++              displaySize.y * 0.3,
++              600
++            );
++            try {
++              stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
++            } catch (_) {
++            }
++          }
++        }
++        if (stepsPane === null) {
++          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
++        }
 +        const stepsBounds = await stepsPane.getBounds();
 +        expect(stepsBounds.left < basicBounds.right - 2).assertTrue();
 +      } catch (err) {
@@ -643,6 +665,7 @@ index 0000000..320ed04
 +        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_one_column_on_sm, %{public}s', JSON.stringify(err));
 +        expect().assertFail();
 +      } finally {
++        await driver.pressBack();
 +        await driver.pressBack();
 +      }
 +    })
