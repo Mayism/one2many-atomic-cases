@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "agcit_huawei_common_calendar_reminder",
+      "value": "1.0.0"
+    },
+    {
+      "name": "agcittype_huawei_common_calendar_reminder",
+      "value": "serviceComponent"
+    },
+    {
+      "name": "read_calendar_reason",
+      "value": "用于获取已创建的日程"
+    },
+    {
+      "name": "write_calendar_reason",
+      "value": "用于创建、修改或删除日程"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "routerMap": [
+    {
+      "name": "EventDetailPage",
+      "pageSourceFile": "src/main/ets/pages/EventDetailPage.ets",
+      "buildFunction": "buildEventDetailPage"
+    }
+  ]
+}

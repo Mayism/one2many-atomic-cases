@@ -1,0 +1,1060 @@
+diff --git a/entry/src/ohosTest/ets/test/Ability.test.ets b/entry/src/ohosTest/ets/test/Ability.test.ets
+deleted file mode 100644
+index 85c78f6..0000000
+--- a/entry/src/ohosTest/ets/test/Ability.test.ets
++++ /dev/null
+@@ -1,35 +0,0 @@
+-import { hilog } from '@kit.PerformanceAnalysisKit';
+-import { describe, beforeAll, beforeEach, afterEach, afterAll, it, expect } from '@ohos/hypium';
+-
+-export default function abilityTest() {
+-  describe('ActsAbilityTest', () => {
+-    // Defines a test suite. Two parameters are supported: test suite name and test suite function.
+-    beforeAll(() => {
+-      // Presets an action, which is performed only once before all test cases of the test suite start.
+-      // This API supports only one parameter: preset action function.
+-    })
+-    beforeEach(() => {
+-      // Presets an action, which is performed before each unit test case starts.
+-      // The number of execution times is the same as the number of test cases defined by **it**.
+-      // This API supports only one parameter: preset action function.
+-    })
+-    afterEach(() => {
+-      // Presets a clear action, which is performed after each unit test case ends.
+-      // The number of execution times is the same as the number of test cases defined by **it**.
+-      // This API supports only one parameter: clear action function.
+-    })
+-    afterAll(() => {
+-      // Presets a clear action, which is performed after all test cases of the test suite end.
+-      // This API supports only one parameter: clear action function.
+-    })
+-    it('assertContain', 0, () => {
+-      // Defines a test case. This API supports three parameters: test case name, filter parameter, and test case function.
+-      hilog.info(0x0000, 'testTag', '%{public}s', 'it begin');
+-      let a = 'abc';
+-      let b = 'b';
+-      // Defines a variety of assertion methods, which are used to declare expected boolean conditions.
+-      expect(a).assertContain(b);
+-      expect(a).assertEqual(a);
+-    })
+-  })
+-}
+\ No newline at end of file
+diff --git a/entry/src/ohosTest/ets/test/LgFailToPass.test.ets b/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
+new file mode 100644
+index 0000000..53a2bbf
+--- /dev/null
++++ b/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
+@@ -0,0 +1,188 @@
++import { describe, beforeAll, afterAll, it, expect, Level } from '@ohos/hypium';
++import {
++  Driver,
++  ON,
++  Sid,
++  startAbility,
++  getBundleName,
++  setCaseTag,
++  dbg,
++  err,
++  waitForBounds,
++  getWindowBounds,
++  clickIfExists,
++  clickByText,
++  openAddScheduleSheet,
++  injectMockEvent,
++  cleanupToRoot,
++  currentBreakpoint,
++  pxToVp,
++} from './TestHelper';
++
++/**
++ * 套件：LG 断点（平板）一多适配用例。仅在 currentBreakpoint() === 'lg' 时执行。
++ */
++export default function lgFailToPassTest() {
++  describe('LgFailToPass', () => {
++    let driver: Driver;
++
++    beforeAll(async () => {
++      try {
++        setCaseTag('LG_FAIL_TO_PASS');
++        driver = Driver.create();
++        const bundleName = getBundleName();
++        await startAbility(driver, bundleName, 'EntryAbility');
++        await driver.delayMs(1000);
++      } catch (e) {
++        err('LgFailToPass beforeAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    afterAll(async () => {
++      try {
++        await cleanupToRoot(driver);
++      } catch (e) {
++        err('LgFailToPass afterAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    // 1. 添加日程弹窗（LG）：期望固定宽度 480vp，容差 ±8vp。
++    it('should_add_schedule_dialog_be_480px_on_lg_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'lg') {
++        dbg('LG_平板：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        dbg(`LG_平板: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 480;
++        const TOL = 8;
++        dbg(`LG_平板: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('LG_平板 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 2. 日程详情页（LG）：期望内容占据 8/12 栅格分栏并居中。
++    //    断言宽/窗口宽 ∈ [0.60, 0.70]（8/12 ≈ 0.667）且左右边距相等（居中）。
++    //    前置：注入一份测试日程（详情入口依赖 eventInfo 存在）。
++    it('should_schedule_detail_be_eight_twelfths_on_lg_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'lg') {
++        dbg('LG_平板：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await injectMockEvent(driver);
++        await clickIfExists(driver, ON.id(Sid.BTN_VIEW_DETAIL), '查看日程详情按钮');
++        const content = await waitForBounds(driver, ON.id(Sid.SCHEDULE_DETAIL_CONTENT), 4000, '日程详情内容');
++        const win = await getWindowBounds(driver);
++        dbg(`LG_平板: content=${content ? JSON.stringify(content) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (content === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const contentW = content.right - content.left;
++        const winW = win.right - win.left;
++        const ratio = winW === 0 ? 0 : contentW / winW;
++        // 左右边距：以内容相对窗口的左右间隙衡量居中
++        const leftMargin = content.left - win.left;
++        const rightMargin = win.right - content.right;
++        const centerTol = 16; // 左右边距差容差
++        const ratioMin = 0.60;
++        const ratioMax = 0.70;
++        dbg(`LG_平板: contentW=${contentW} winW=${winW} ratio=${ratio} leftMargin=${leftMargin} rightMargin=${rightMargin}` +
++          `（期望 ratio∈[${ratioMin},${ratioMax}] 且 |left-right|≤${centerTol}）`);
++        const ratioOk = ratio >= ratioMin && ratio <= ratioMax;
++        const centerOk = Math.abs(leftMargin - rightMargin) <= centerTol;
++        expect(ratioOk && centerOk).assertTrue();
++      } catch (e) {
++        err('LG_平板 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 3. 添加提醒弹窗（LG）：期望固定宽度 400vp，容差 ±8vp。
++    //    触发：打开添加日程 sheet → 点"提醒"行。
++    it('should_add_reminder_dialog_be_400px_on_lg_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'lg') {
++        dbg('LG_平板：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '提醒');
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_REMINDER_DIALOG), 4000, '添加提醒弹窗');
++        dbg(`LG_平板: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 400;
++        const TOL = 8;
++        dbg(`LG_平板: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('LG_平板 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 4. 开始结束时间弹窗（LG）：期望固定宽度 400vp，容差 ±8vp。
++    //    触发：打开添加日程 sheet → 点"开始"行。
++    it('should_time_picker_dialog_be_400px_on_lg_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'lg') {
++        dbg('LG_平板：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '开始');
++        const dialog = await waitForBounds(driver, ON.id(Sid.TIME_PICKER_DIALOG), 4000, '时间选择弹窗');
++        dbg(`LG_平板: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 400;
++        const TOL = 8;
++        dbg(`LG_平板: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('LG_平板 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++  });
++}
+diff --git a/entry/src/ohosTest/ets/test/List.test.ets b/entry/src/ohosTest/ets/test/List.test.ets
+index 794c7dc..b132dc8 100644
+--- a/entry/src/ohosTest/ets/test/List.test.ets
++++ b/entry/src/ohosTest/ets/test/List.test.ets
+@@ -1,5 +1,11 @@
+-import abilityTest from './Ability.test';
++import smPassToPassTest from './SmPassToPass.test';
++import mdPassToPassTest from './MdPassToPass.test';
++import mdFailToPassTest from './MdFailToPass.test';
++import lgFailToPassTest from './LgFailToPass.test';
+ 
+ export default function testsuite() {
+-  abilityTest();
+-}
+\ No newline at end of file
++  smPassToPassTest();
++  mdPassToPassTest();
++  mdFailToPassTest();
++  lgFailToPassTest();
++}
+diff --git a/entry/src/ohosTest/ets/test/MdFailToPass.test.ets b/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
+new file mode 100644
+index 0000000..12509ef
+--- /dev/null
++++ b/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
+@@ -0,0 +1,144 @@
++import { describe, beforeAll, afterAll, it, expect, Level } from '@ohos/hypium';
++import {
++  Driver,
++  ON,
++  Sid,
++  startAbility,
++  getBundleName,
++  setCaseTag,
++  dbg,
++  err,
++  waitForBounds,
++  clickIfExists,
++  clickByText,
++  openAddScheduleSheet,
++  injectMockEvent,
++  cleanupToRoot,
++  currentBreakpoint,
++  pxToVp,
++} from './TestHelper';
++
++/**
++ * 套件：MD 断点一多适配用例。仅在 currentBreakpoint() === 'md' 时执行。
++ */
++export default function mdFailToPassTest() {
++  describe('MdFailToPass', () => {
++    let driver: Driver;
++
++    beforeAll(async () => {
++      try {
++        setCaseTag('MD_FAIL_TO_PASS');
++        driver = Driver.create();
++        const bundleName = getBundleName();
++        await startAbility(driver, bundleName, 'EntryAbility');
++        await driver.delayMs(1000);
++      } catch (e) {
++        err('MdFailToPass beforeAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    afterAll(async () => {
++      try {
++        await cleanupToRoot(driver);
++      } catch (e) {
++        err('MdFailToPass afterAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    // 1. 添加日程弹窗（MD）：期望固定宽度 480vp，容差 ±8vp。
++    it('should_add_schedule_dialog_be_480px_on_md_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'md') {
++        dbg('MD_折叠屏：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        dbg(`MD_折叠屏: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 480;
++        const TOL = 8;
++        dbg(`MD_折叠屏: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('MD_折叠屏 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 2. 添加提醒弹窗（MD）：期望固定宽度 400vp，容差 ±8vp。
++    //    触发：打开添加日程 sheet → 点"提醒"行。
++    it('should_add_reminder_dialog_be_400px_on_md_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'md') {
++        dbg('MD_折叠屏：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '提醒');
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_REMINDER_DIALOG), 4000, '添加提醒弹窗');
++        dbg(`MD_折叠屏: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 400;
++        const TOL = 8;
++        dbg(`MD_折叠屏: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('MD_折叠屏 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 3. 开始结束时间弹窗（MD）：期望固定宽度 400vp，容差 ±8vp。
++    //    触发：打开添加日程 sheet → 点"开始"行。
++    it('should_time_picker_dialog_be_400px_on_md_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'md') {
++        dbg('MD_折叠屏：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '开始');
++        const dialog = await waitForBounds(driver, ON.id(Sid.TIME_PICKER_DIALOG), 4000, '时间选择弹窗');
++        dbg(`MD_折叠屏: dialog=${dialog ? JSON.stringify(dialog) : 'null'}`);
++        if (dialog === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = pxToVp(dialog.right - dialog.left);
++        const expectW = 400;
++        const TOL = 8;
++        dbg(`MD_折叠屏: dialogW=${dialogW}vp expectW=${expectW}vp（期望 |diff|≤${TOL}vp）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('MD_折叠屏 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++  });
++}
+diff --git a/entry/src/ohosTest/ets/test/MdPassToPass.test.ets b/entry/src/ohosTest/ets/test/MdPassToPass.test.ets
+new file mode 100644
+index 0000000..4018384
+--- /dev/null
++++ b/entry/src/ohosTest/ets/test/MdPassToPass.test.ets
+@@ -0,0 +1,79 @@
++import { describe, beforeAll, afterAll, it, expect, Level } from '@ohos/hypium';
++import {
++  Driver,
++  ON,
++  Sid,
++  startAbility,
++  getBundleName,
++  setCaseTag,
++  dbg,
++  err,
++  getWindowBounds,
++  clickIfExists,
++  waitForBounds,
++  injectMockEvent,
++  cleanupToRoot,
++  currentBreakpoint,
++} from './TestHelper';
++
++/**
++ * 套件：MD 断点（折叠屏展开）一多适配用例。对应 case.md 各场景的 MdPassToPass 行。
++ * 仅在 currentBreakpoint() === 'md' 时执行，其余断点跳过。
++ */
++export default function mdPassToPassTest() {
++  describe('MdPassToPass', () => {
++    let driver: Driver;
++
++    beforeAll(async () => {
++      try {
++        setCaseTag('MD_PASS_TO_PASS');
++        driver = Driver.create();
++        const bundleName = getBundleName();
++        await startAbility(driver, bundleName, 'EntryAbility');
++        await driver.delayMs(1000);
++      } catch (e) {
++        err('MdPassToPass beforeAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    afterAll(async () => {
++      try {
++        await cleanupToRoot(driver);
++      } catch (e) {
++        err('MdPassToPass afterAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    // 1. 日程详情页（MD）：内容占据整屏宽度，宽 / 窗口宽 ≥ 0.90。
++    it('should_schedule_detail_be_full_width_on_md_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'md') {
++        dbg('MD_折叠屏：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await injectMockEvent(driver);
++        await clickIfExists(driver, ON.id(Sid.BTN_VIEW_DETAIL), '查看日程详情按钮');
++        const content = await waitForBounds(driver, ON.id(Sid.SCHEDULE_DETAIL_CONTENT), 4000, '日程详情内容');
++        const win = await getWindowBounds(driver);
++        dbg(`MD_折叠屏: content=${content ? JSON.stringify(content) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (content === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const contentW = content.right - content.left;
++        const winW = win.right - win.left;
++        const ratio = winW === 0 ? 0 : contentW / winW;
++        dbg(`MD_折叠屏: contentW=${contentW} winW=${winW} ratio=${ratio}（期望 ≥0.90，整屏宽）`);
++        expect(ratio >= 0.90).assertTrue();
++      } catch (e) {
++        err('MD_折叠屏 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++  });
++}
+diff --git a/entry/src/ohosTest/ets/test/SmPassToPass.test.ets b/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
+new file mode 100644
+index 0000000..64aa722
+--- /dev/null
++++ b/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
+@@ -0,0 +1,184 @@
++import { describe, beforeAll, afterAll, it, expect, Level } from '@ohos/hypium';
++import {
++  Driver,
++  ON,
++  Sid,
++  startAbility,
++  getBundleName,
++  setCaseTag,
++  dbg,
++  err,
++  getWindowBounds,
++  clickIfExists,
++  clickByText,
++  waitForBounds,
++  openAddScheduleSheet,
++  injectMockEvent,
++  cleanupToRoot,
++  currentBreakpoint,
++  dialogMarginPxTotal,
++} from './TestHelper';
++
++/**
++ * 套件：SM 断点（直板机）一多适配用例。对应 case.md 各场景的 SmPassToPass 行。
++ * 仅在 currentBreakpoint() === 'sm' 时执行，其余断点跳过。
++ */
++export default function smPassToPassTest() {
++  describe('SmPassToPass', () => {
++    let driver: Driver;
++
++    beforeAll(async () => {
++      try {
++        setCaseTag('SM_PASS_TO_PASS');
++        driver = Driver.create();
++        const bundleName = getBundleName();
++        await startAbility(driver, bundleName, 'EntryAbility');
++        await driver.delayMs(1000);
++      } catch (e) {
++        err('SmPassToPass beforeAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    afterAll(async () => {
++      try {
++        await cleanupToRoot(driver);
++      } catch (e) {
++        err('SmPassToPass afterAll error: ' + JSON.stringify(e));
++      }
++    });
++
++    // 1. 添加日程弹窗（SM）：半模态占据整屏宽度，宽 / 窗口宽 ≥ 0.90。
++    it('should_add_schedule_dialog_be_full_width_on_sm_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'sm') {
++        dbg('SM_直板机：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        const win = await getWindowBounds(driver);
++        dbg(`SM_直板机: dialog=${dialog ? JSON.stringify(dialog) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (dialog === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = dialog.right - dialog.left;
++        const winW = win.right - win.left;
++        const ratio = winW === 0 ? 0 : dialogW / winW;
++        dbg(`SM_直板机: dialogW=${dialogW} winW=${winW} ratio=${ratio}（期望 ≥0.90，整屏宽）`);
++        expect(ratio >= 0.90).assertTrue();
++      } catch (e) {
++        err('SM_直板机 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 2. 日程详情页（SM）：内容占据整屏宽度，宽 / 窗口宽 ≥ 0.90。
++    //    前置：注入一份测试日程（详情入口依赖 eventInfo 存在）。
++    it('should_schedule_detail_be_full_width_on_sm_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'sm') {
++        dbg('SM_直板机：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await injectMockEvent(driver);
++        await clickIfExists(driver, ON.id(Sid.BTN_VIEW_DETAIL), '查看日程详情按钮');
++        const content = await waitForBounds(driver, ON.id(Sid.SCHEDULE_DETAIL_CONTENT), 4000, '日程详情内容');
++        const win = await getWindowBounds(driver);
++        dbg(`SM_直板机: content=${content ? JSON.stringify(content) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (content === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const contentW = content.right - content.left;
++        const winW = win.right - win.left;
++        const ratio = winW === 0 ? 0 : contentW / winW;
++        dbg(`SM_直板机: contentW=${contentW} winW=${winW} ratio=${ratio}（期望 ≥0.90，整屏宽）`);
++        expect(ratio >= 0.90).assertTrue();
++      } catch (e) {
++        err('SM_直板机 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 3. 添加提醒弹窗（SM）：宽度等于窗口宽度减去左右 16vp 边距，容差 ±12px。
++    //    触发：打开添加日程 sheet → 点"提醒"行。
++    it('should_add_reminder_dialog_be_screen_width_minus_32px_on_sm_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'sm') {
++        dbg('SM_直板机：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '提醒');
++        const dialog = await waitForBounds(driver, ON.id(Sid.ADD_REMINDER_DIALOG), 4000, '添加提醒弹窗');
++        const win = await getWindowBounds(driver);
++        dbg(`SM_直板机: dialog=${dialog ? JSON.stringify(dialog) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (dialog === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = dialog.right - dialog.left;
++        const winW = win.right - win.left;
++        const expectW = winW - dialogMarginPxTotal();
++        const TOL = 12;
++        dbg(`SM_直板机: dialogW=${dialogW} winW=${winW} expectW=${expectW}（期望 |diff|≤${TOL}）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('SM_直板机 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++
++    // 4. 开始结束时间弹窗（SM）：宽度等于窗口宽度减去左右 16vp 边距，容差 ±12px。
++    //    触发：打开添加日程 sheet → 点"开始"行。
++    it('should_time_picker_dialog_be_screen_width_minus_32px_on_sm_breakpoint', Level.LEVEL1, async (done: Function) => {
++      if (currentBreakpoint() !== 'sm') {
++        dbg('SM_直板机：当前断点不符，跳过');
++        done();
++        return;
++      }
++      try {
++        await openAddScheduleSheet(driver);
++        await waitForBounds(driver, ON.id(Sid.ADD_SCHEDULE_DIALOG), 4000, '添加日程弹窗');
++        await clickByText(driver, '开始');
++        const dialog = await waitForBounds(driver, ON.id(Sid.TIME_PICKER_DIALOG), 4000, '时间选择弹窗');
++        const win = await getWindowBounds(driver);
++        dbg(`SM_直板机: dialog=${dialog ? JSON.stringify(dialog) : 'null'} win=${win ? JSON.stringify(win) : 'null'}`);
++        if (dialog === null || win === null) {
++          expect(false).assertTrue();
++          done();
++          return;
++        }
++        const dialogW = dialog.right - dialog.left;
++        const winW = win.right - win.left;
++        const expectW = winW - dialogMarginPxTotal();
++        const TOL = 12;
++        dbg(`SM_直板机: dialogW=${dialogW} winW=${winW} expectW=${expectW}（期望 |diff|≤${TOL}）`);
++        expect(Math.abs(dialogW - expectW) <= TOL).assertTrue();
++      } catch (e) {
++        err('SM_直板机 test error: ' + JSON.stringify(e));
++        expect(false).assertTrue();
++      } finally {
++        await cleanupToRoot(driver);
++      }
++      done();
++    });
++  });
++}
+diff --git a/entry/src/ohosTest/ets/test/TestHelper.ets b/entry/src/ohosTest/ets/test/TestHelper.ets
+new file mode 100644
+index 0000000..70a3895
+--- /dev/null
++++ b/entry/src/ohosTest/ets/test/TestHelper.ets
+@@ -0,0 +1,373 @@
++/*
++ * 一多适配 UI 测试公共辅助。
++ * 提供断点判定、窗口/组件查询、点击、日志、状态恢复等基础能力，并 re-export TestKit API。
++ */
++import { Want } from '@kit.AbilityKit';
++import { abilityDelegatorRegistry, Driver, ON, On, Component, UiWindow } from '@kit.TestKit';
++import display from '@ohos.display';
++
++// ============================ 常量 ============================
++
++/** 被测应用 bundleName（与 AppScope/app.json5 一致）。 */
++export const BUNDLE_NAME = 'com.example.calendarreminder';
++
++/** 断点分界点（vp）：SM < 600 | MD 600–840 | LG ≥ 840。 */
++export const BP_SM_MAX = 600;
++export const BP_MD_MAX = 840;
++
++/** 二级弹窗（提醒/时间选择）内容的左右外边距（vp）。 */
++export const DIALOG_MARGIN_VP = 16;
++
++// ============================ 类型 ============================
++
++export type Breakpoint = 'sm' | 'md' | 'lg';
++
++/** UiTest Rect 的本地接口（SDK Rect 类型为 any）。 */
++export interface Bounds {
++  left: number;
++  top: number;
++  right: number;
++  bottom: number;
++}
++
++/** 被测组件测试 ID（与业务源码 .id() 锚点一一对应）。 */
++export enum Sid {
++  // 入口页按钮
++  BTN_PERMISSION = 'btn_permission',
++  BTN_ADD_SCHEDULE = 'btn_add_schedule',
++  BTN_VIEW_DETAIL = 'btn_view_detail',
++  BTN_INJECT_MOCK = 'btn_inject_mock',
++  // 添加日程 sheet 内控件
++  ADD_SCHEDULE_DIALOG = 'add_schedule_dialog',
++  // 日程详情页控件
++  SCHEDULE_DETAIL_CONTENT = 'schedule_detail_content',
++  // 二级弹窗容器
++  ADD_REMINDER_DIALOG = 'add_reminder_dialog',
++  TIME_PICKER_DIALOG = 'time_picker_dialog',
++}
++
++// ============================ 断点 ============================
++
++/** 读取屏幕宽度（vp）。读取失败返回 0。 */
++export function getWindowWidthVp(): number {
++  let density: number = 0;
++  let px: number = 0;
++  try {
++    const d = display.getDefaultDisplaySync();
++    density = d.densityPixels;
++    px = d.width;
++  } catch (e) {
++    console.error(`[CR] getWindowWidthVp 读取失败: ${(e as Error).message}`);
++    return 0;
++  }
++  const vp = density > 0 ? px / density : px;
++  console.info(`[CR] getWindowWidthVp: ${px}px / density=${density} → ${vp}vp`);
++  return vp;
++}
++
++/** 由窗口宽判定断点。 */
++export function breakpointOf(widthVp: number): Breakpoint {
++  if (widthVp < BP_SM_MAX) {
++    return 'sm';
++  }
++  if (widthVp < BP_MD_MAX) {
++    return 'md';
++  }
++  return 'lg';
++}
++
++/** 当前断点，在 it 内部调用（主窗口已就绪）。 */
++export function currentBreakpoint(): Breakpoint {
++  try {
++    const bp = breakpointOf(getWindowWidthVp());
++    console.info(`[CR] currentBreakpoint = ${bp}`);
++    return bp;
++  } catch (e) {
++    console.error(`[CR] currentBreakpoint 读取失败，回退 'sm'：${(e as Error).message}`);
++    return 'sm';
++  }
++}
++
++/** 取屏幕密度（densityPixels，1vp = densityPixels px）。读取失败回退 3。 */
++export function getDensity(): number {
++  try {
++    return display.getDefaultDisplaySync().densityPixels || 3;
++  } catch (e) {
++    console.error(`[CR] getDensity 读取失败，回退 3：${(e as Error).message}`);
++    return 3;
++  }
++}
++
++/** 二级弹窗左右 vp 边距换算成总 px 扣除量（两侧合计）。 */
++export function dialogMarginPxTotal(): number {
++  return DIALOG_MARGIN_VP * 2 * getDensity();
++}
++
++/** px 换算成 vp。用于把测量值统一到 vp，与源码 vp 常量直接比较。 */
++export function pxToVp(px: number): number {
++  const d = getDensity();
++  return d > 0 ? px / d : px;
++}
++
++// ============================ Delegator & 日志 ============================
++
++export const delegator: abilityDelegatorRegistry.AbilityDelegator =
++  abilityDelegatorRegistry.getAbilityDelegator();
++
++/** 取被测 bundleName，优先 delegator 参数，回退模块常量。 */
++export function getBundleName(): string {
++  try {
++    const bn = abilityDelegatorRegistry.getArguments().bundleName;
++    return bn || BUNDLE_NAME;
++  } catch (e) {
++    return BUNDLE_NAME;
++  }
++}
++
++let _caseTag: string = '';
++export function setCaseTag(tag: string): void {
++  _caseTag = tag;
++}
++
++export function dbg(msg: string): void {
++  const prefix = _caseTag ? `[CR][${_caseTag}]` : '[CR]';
++  console.info(`${prefix} ${msg}`);
++}
++
++export function err(msg: string): void {
++  const prefix = _caseTag ? `[CR][${_caseTag}]` : '[CR]';
++  console.error(`${prefix} ${msg}`);
++}
++
++// ============================ 启动 ============================
++
++/** 启动被测 ability 并等待 UI 稳定。 */
++export async function startAbility(driver: Driver, bundleName: string, abilityName: string): Promise<void> {
++  try {
++    const want: Want = {
++      bundleName: bundleName,
++      abilityName: abilityName,
++    };
++    await delegator.startAbility(want);
++    await driver.waitForIdle(3000, 5000);
++  } catch (e) {
++    err('startAbility 失败: ' + JSON.stringify(e));
++  }
++}
++
++// ============================ 窗口查询 ============================
++
++/** 通过 Driver 查找被测应用主窗口。 */
++export async function getUiWindow(driver: Driver): Promise<UiWindow | null> {
++  try {
++    const bn = getBundleName();
++    const win: UiWindow = await driver.findWindow({ bundleName: bn });
++    if (win === null || win === undefined) {
++      dbg(`getUiWindow: 被测窗口未找到（bundleName=${bn}）`);
++      return null;
++    }
++    return win;
++  } catch (e) {
++    dbg(`getUiWindow 异常: ${(e as Error).message}`);
++    return null;
++  }
++}
++
++/** 被测窗口屏幕绝对边界（px）。 */
++export async function getWindowBounds(driver: Driver): Promise<Bounds | null> {
++  const uiWin = await getUiWindow(driver);
++  if (uiWin === null) {
++    dbg('getWindowBounds: 被测窗口未找到 → null');
++    return null;
++  }
++  try {
++    const b = await uiWin.getBounds() as Bounds;
++    const result: Bounds = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
++    dbg(`getWindowBounds: L=${result.left} T=${result.top} R=${result.right} B=${result.bottom} (${result.right - result.left}x${result.bottom - result.top})`);
++    return result;
++  } catch (e) {
++    dbg(`getWindowBounds 异常: ${(e as Error).message} → null`);
++    return null;
++  }
++}
++
++// ============================ 组件查询 ============================
++
++/** 组件边界，未找到返回 null。 */
++export async function getBounds(driver: Driver, on: On, label?: string): Promise<Bounds | null> {
++  const tag = label ?? '组件';
++  try {
++    const comp: Component = await driver.findComponent(on);
++    const r = await comp.getBounds() as Bounds;
++    const result: Bounds = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
++    dbg(`getBounds[${tag}]: L=${result.left} T=${result.top} R=${result.right} B=${result.bottom} (${result.right - result.left}x${result.bottom - result.top})`);
++    return result;
++  } catch (e) {
++    dbg(`getBounds[${tag}]: 未找到/异常, err=${(e as Error).message}`);
++    return null;
++  }
++}
++
++/** 等待组件出现并返回边界，超时返回 null。 */
++export async function waitForBounds(driver: Driver, on: On, timeout: number, label?: string): Promise<Bounds | null> {
++  const tag = label ?? '组件';
++  try {
++    const comp: Component = await driver.waitForComponent(on, timeout);
++    const r = await comp.getBounds() as Bounds;
++    const result: Bounds = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
++    dbg(`waitForBounds[${tag}]: L=${result.left} T=${result.top} R=${result.right} B=${result.bottom} (${result.right - result.left}x${result.bottom - result.top})`);
++    return result;
++  } catch (e) {
++    dbg(`waitForBounds[${tag}]: 等待超时/异常, err=${(e as Error).message}`);
++    return null;
++  }
++}
++
++/** 点击组件（若存在），返回是否成功。 */
++export async function clickIfExists(driver: Driver, on: On, label?: string): Promise<boolean> {
++  const tag = label ?? '组件';
++  try {
++    const comp: Component = await driver.findComponent(on);
++    await comp.click();
++    dbg(`clickIfExists[${tag}]: 点击成功`);
++    return true;
++  } catch (e) {
++    dbg(`clickIfExists[${tag}]: 未找到/点击失败, err=${(e as Error).message}`);
++    return false;
++  }
++}
++
++/** 按文本查找并点击组件，未找到抛 Error。 */
++export async function clickByText(driver: Driver, text: string): Promise<void> {
++  try {
++    const comp: Component = await driver.findComponent(ON.text(text));
++    await comp.click();
++    dbg(`clickByText: 点击成功 text='${text}'`);
++  } catch (e) {
++    dbg(`clickByText: 点击失败/未找到 text='${text}', err=${(e as Error).message}`);
++    throw new Error(`clickByText failed: text='${text}', cause=${(e as Error).message}`);
++  }
++}
++
++/** 按文本查找并点击，未找到返回 false（不抛错）。 */
++export async function clickTextIfExists(driver: Driver, text: string): Promise<boolean> {
++  try {
++    const comp: Component = await driver.findComponent(ON.text(text));
++    await comp.click();
++    dbg(`clickTextIfExists: 点击成功 text='${text}'`);
++    return true;
++  } catch (e) {
++    dbg(`clickTextIfExists: 未找到 text='${text}', err=${(e as Error).message}`);
++    return false;
++  }
++}
++
++/** 按文本查找组件边界，未找到返回 null。用于无 .id() 锚点的控件。 */
++export async function getBoundsByText(driver: Driver, text: string, label?: string): Promise<Bounds | null> {
++  const tag = label ?? `text='${text}'`;
++  try {
++    const comp: Component = await driver.findComponent(ON.text(text));
++    const r = await comp.getBounds() as Bounds;
++    const result: Bounds = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
++    dbg(`getBoundsByText[${tag}]: L=${result.left} T=${result.top} R=${result.right} B=${result.bottom} (${result.right - result.left}x${result.bottom - result.top})`);
++    return result;
++  } catch (e) {
++    dbg(`getBoundsByText[${tag}]: 未找到/异常, err=${(e as Error).message}`);
++    return null;
++  }
++}
++
++// ============================ 入口页操作 ============================
++
++/** 点击入口页"添加日程"按钮，打开添加日程 sheet。 */
++export async function openAddScheduleSheet(driver: Driver): Promise<void> {
++  try {
++    await clickIfExists(driver, ON.id(Sid.BTN_ADD_SCHEDULE), '添加日程按钮');
++    await driver.delayMs(500);
++  } catch (e) {
++    dbg(`openAddScheduleSheet 异常: ${(e as Error).message}`);
++  }
++}
++
++/** 注入一份测试日程数据（mock），供详情页用例前置使用。 */
++export async function injectMockEvent(driver: Driver): Promise<void> {
++  try {
++    await clickIfExists(driver, ON.id(Sid.BTN_INJECT_MOCK), '注入测试日程按钮');
++    await driver.delayMs(500);
++    dbg('injectMockEvent: 已注入测试日程');
++  } catch (e) {
++    err(`injectMockEvent 异常: ${(e as Error).message}`);
++  }
++}
++
++// ============================ 状态恢复 ============================
++
++/** 关闭 autoCancel:false 的自定义弹窗（pressBack 对它们无效，需点"取消"）。 */
++async function closeAutoCancelDialogs(driver: Driver): Promise<void> {
++  try {
++    await clickTextIfExists(driver, '取消');
++    await driver.delayMs(200);
++  } catch (e) {
++    dbg(`closeAutoCancelDialogs 异常: ${(e as Error).message}`);
++  }
++}
++
++/** 检测是否有被测覆盖层（sheet/详情页/二级弹窗）仍在控件树中。 */
++async function hasOverlay(driver: Driver): Promise<boolean> {
++  const overlays: On[] = [
++    ON.id(Sid.ADD_SCHEDULE_DIALOG),
++    ON.id(Sid.SCHEDULE_DETAIL_CONTENT),
++    ON.id(Sid.ADD_REMINDER_DIALOG),
++    ON.id(Sid.TIME_PICKER_DIALOG),
++  ];
++  for (const on of overlays) {
++    const b = await getBounds(driver, on, '覆盖层检测');
++    if (b !== null) {
++      return true;
++    }
++  }
++  return false;
++}
++
++/**
++ * 回退到测试入口页且无被测覆盖层。
++ * 入口按钮可查 ≠ 在入口页（覆盖时仍在树中），需同时确认无覆盖层；
++ * pressBack 后用固定 delayMs 等动画结束（waitForIdle 不等动画）。
++ */
++export async function cleanupToRoot(driver: Driver): Promise<void> {
++  const MAX_BACK = 6;
++  try {
++    await closeAutoCancelDialogs(driver);
++    let missingCount = 0;
++    for (let i = 0; i < MAX_BACK; i++) {
++      const rootBtn = await getBounds(driver, ON.id(Sid.BTN_ADD_SCHEDULE), '测试入口页');
++      if (rootBtn === null) {
++        missingCount++;
++        if (missingCount >= 2) {
++          err('cleanupToRoot: 入口按钮连续找不到，疑似应用已退后台，停止');
++          return;
++        }
++      } else {
++        missingCount = 0;
++      }
++      if (rootBtn !== null) {
++        const overlay = await hasOverlay(driver);
++        if (!overlay) {
++          dbg(`cleanupToRoot: 第${i}次确认在入口页且无覆盖层，停止`);
++          return;
++        }
++        dbg(`cleanupToRoot: 第${i}次入口按钮可见但有覆盖层，pressBack 关闭`);
++      } else {
++        dbg(`cleanupToRoot: 第${i}次未在入口页，pressBack`);
++      }
++      await driver.pressBack();
++      await driver.delayMs(700);
++    }
++    dbg('cleanupToRoot: 已达最大回退次数');
++  } catch (e) {
++    err(`cleanupToRoot 异常: ${(e as Error).message}`);
++  }
++}
++
++// ============================ re-export TestKit ============================
++export { Driver, ON, On };

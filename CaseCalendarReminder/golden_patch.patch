@@ -1,0 +1,64 @@
+diff --git a/components/calendar_reminder/src/main/ets/components/DateTimePickerContent.ets b/components/calendar_reminder/src/main/ets/components/DateTimePickerContent.ets
+index 5b812b9..f58b240 100644
+--- a/components/calendar_reminder/src/main/ets/components/DateTimePickerContent.ets
++++ b/components/calendar_reminder/src/main/ets/components/DateTimePickerContent.ets
+@@ -149,6 +149,7 @@ export struct DateTimePickerContent {
+         .layoutWeight(1)
+       }
+       .id('time_picker_dialog')
++      .constraintSize({ maxWidth: 400 })
+       .margin({ left: 16, right: 16 })
+       .borderRadius(32)
+       .backgroundColor($r('sys.color.comp_background_primary'))
+diff --git a/components/calendar_reminder/src/main/ets/components/ReminderPickerContent.ets b/components/calendar_reminder/src/main/ets/components/ReminderPickerContent.ets
+index 15471d2..9aa326d 100644
+--- a/components/calendar_reminder/src/main/ets/components/ReminderPickerContent.ets
++++ b/components/calendar_reminder/src/main/ets/components/ReminderPickerContent.ets
+@@ -114,6 +114,7 @@ export struct ReminderPickerContent {
+         .layoutWeight(1)
+       }
+       .id('add_reminder_dialog')
++      .constraintSize({ maxWidth: 400 })
+       .margin({ left: 16, right: 16 })
+       .borderRadius(32)
+       .backgroundColor($r('sys.color.comp_background_primary'))
+diff --git a/components/calendar_reminder/src/main/ets/controller/CalendarReminder.ets b/components/calendar_reminder/src/main/ets/controller/CalendarReminder.ets
+index 9ab7315..833e6c4 100644
+--- a/components/calendar_reminder/src/main/ets/controller/CalendarReminder.ets
++++ b/components/calendar_reminder/src/main/ets/controller/CalendarReminder.ets
+@@ -55,7 +55,7 @@ export class CalendarReminder {
+       this.node = new ComponentContent(this.uiContext, wrapBuilder(buildCalendarReminderContent), this.model);
+       await this.uiContext.openBindSheet(this.node, {
+         height: SheetSize.LARGE,
+-        preferType: SheetType.BOTTOM,
++        preferType: SheetType.CENTER,
+         showClose: false,
+         enableOutsideInteractive: false,
+         onWillDismiss: (action: DismissSheetAction) => this.model.onWillDismiss(action.reason),
+diff --git a/components/calendar_reminder/src/main/ets/pages/EventDetailPage.ets b/components/calendar_reminder/src/main/ets/pages/EventDetailPage.ets
+index dc444ba..be7c585 100644
+--- a/components/calendar_reminder/src/main/ets/pages/EventDetailPage.ets
++++ b/components/calendar_reminder/src/main/ets/pages/EventDetailPage.ets
+@@ -38,10 +38,19 @@ struct EventDetailPage {
+     NavDestination() {
+       Column() {
+         this.buildTitleBar()
+-        // 一多适配（GridRow/GridCol 12 栅格 + lg 8/12 居中）已移除；详情内容占满整屏宽度。
+-        CalendarReminderContent({ model: this.model })
++        GridRow({
++          columns: 12,
++          breakpoints: { value: [ '320vp', '600vp', '840vp', '1440vp' ] }
++        }) {
++          GridCol({
++            span: { xs: 12, sm: 12, md: 12, lg: 8 },
++            offset: { xs: 0, sm: 0, md: 0, lg: 2 }
++          }) {
++            CalendarReminderContent({ model: this.model })
++          }
+           .id('schedule_detail_content')
+-          .layoutWeight(1)
++        }
++        .layoutWeight(1)
+       }
+       .width('100%')
+       .height('100%')

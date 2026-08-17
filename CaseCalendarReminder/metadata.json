@@ -1,0 +1,47 @@
+{
+  "case_id": "calendarreminder-derive-base",
+  "mode": "derive_base",
+  "golden_patch": "golden_patch.patch",
+  "test_patch": "test_patch.patch",
+  "base_project": "base",
+  "fail_to_pass": [
+    "should_add_schedule_dialog_be_480px_on_md_breakpoint",
+    "should_add_reminder_dialog_be_400px_on_md_breakpoint",
+    "should_time_picker_dialog_be_400px_on_md_breakpoint",
+    "should_add_schedule_dialog_be_480px_on_lg_breakpoint",
+    "should_schedule_detail_be_eight_twelfths_on_lg_breakpoint",
+    "should_add_reminder_dialog_be_400px_on_lg_breakpoint",
+    "should_time_picker_dialog_be_400px_on_lg_breakpoint"
+  ],
+  "pass_to_pass": [
+    "should_add_schedule_dialog_be_full_width_on_sm_breakpoint",
+    "should_schedule_detail_be_full_width_on_sm_breakpoint",
+    "should_add_reminder_dialog_be_screen_width_minus_32px_on_sm_breakpoint",
+    "should_time_picker_dialog_be_screen_width_minus_32px_on_sm_breakpoint",
+    "should_schedule_detail_be_full_width_on_md_breakpoint"
+  ],
+  "device_test_suites": {
+    "tablet": [
+      {
+        "suite": "LgFailToPass",
+        "file": "entry/src/ohosTest/ets/test/LgFailToPass.test.ets"
+      }
+    ],
+    "foldable": [
+      {
+        "suite": "MdFailToPass",
+        "file": "entry/src/ohosTest/ets/test/MdFailToPass.test.ets"
+      },
+      {
+        "suite": "MdPassToPass",
+        "file": "entry/src/ohosTest/ets/test/MdPassToPass.test.ets"
+      }
+    ],
+    "phone": [
+      {
+        "suite": "SmPassToPass",
+        "file": "entry/src/ohosTest/ets/test/SmPassToPass.test.ets"
+      }
+    ]
+  }
+}
