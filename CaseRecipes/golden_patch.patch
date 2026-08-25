@@ -1297,7 +1297,7 @@ index e8d7dd3..3a8e357 100644
            this.onColumnClicked(listItem.id.toString(), `recipes_flow_${listItem.id}_${name}_${index}`, listItem.title)
          },
 diff --git a/features/classification/src/main/ets/pages/DishesPage.ets b/features/classification/src/main/ets/pages/DishesPage.ets
-index ec0572f..c634750 100644
+index 01c15e8..8cd1f99 100644
 --- a/features/classification/src/main/ets/pages/DishesPage.ets
 +++ b/features/classification/src/main/ets/pages/DishesPage.ets
 @@ -70,7 +70,7 @@ struct DishesPage {
@@ -1414,7 +1414,7 @@ index ec0572f..c634750 100644
          .onClick(() => {
            RouterModule.pop();
          })
-@@ -327,7 +335,11 @@ struct DishesPage {
+@@ -328,7 +336,11 @@ struct DishesPage {
    submitResult(count: number, content: string) {
      this.vm.addComment(content, count);
      this.isShow = false;
@@ -1427,7 +1427,7 @@ index ec0572f..c634750 100644
      this.vm.commentsScroller.scrollEdge(Edge.Top);
    }
  
-@@ -381,9 +393,10 @@ function textStyles(isFullScreen: boolean) {
+@@ -382,9 +394,10 @@ function textStyles(isFullScreen: boolean) {
  }
  
  @Extend(Image)

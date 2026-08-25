@@ -1,9 +1,9 @@
 diff --git a/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets b/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
 new file mode 100644
-index 0000000..1abf293
+index 0000000..f93aad4
 --- /dev/null
 +++ b/products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,275 @@
 +import { beforeAll, describe, expect, it } from '@ohos/hypium';
 +import { MatchPattern, ON } from '@kit.TestKit';
 +import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -70,6 +70,31 @@ index 0000000..1abf293
 +  if (currentWideSearchEntry && await currentWideSearchEntry.isFocused()) {
 +    expect().assertFail();
 +    return;
++  }
++}
++
++async function leaveSearchAndDismissKeyboard(): Promise<void> {
++  await driver.pressBack();
++  await driver.delayMs(500);
++
++  let homePage = await driver.waitForComponent(ON.id('home_banner_swiper'), 500);
++  if (!homePage) {
++    const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), 500);
++    if (searchInput) {
++      await driver.pressBack();
++      await driver.delayMs(500);
++      homePage = await driver.waitForComponent(ON.id('home_banner_swiper'), WAIT_TIME);
++    }
++  }
++  if (!homePage) {
++    expect().assertFail();
++    return;
++  }
++
++  const homeSearchEntry = await driver.waitForComponent(ON.id('home_search_entry_wide'), 500);
++  if (homeSearchEntry && await homeSearchEntry.isFocused()) {
++    await driver.pressBack();
++    await driver.delayMs(500);
 +  }
 +}
 +
@@ -174,7 +199,7 @@ index 0000000..1abf293
 +        hilog.error(0x0000, 'testTag', 'Error in should_meat_search_result_show_three_columns_on_lg, %{public}s', JSON.stringify(err));
 +        expect().assertFail();
 +      } finally {
-+        await driver.pressBack();
++        await leaveSearchAndDismissKeyboard();
 +      }
 +    })
 +
@@ -273,10 +298,10 @@ index 34f757f..f7460cc 100644
  }
 diff --git a/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets b/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
 new file mode 100644
-index 0000000..a1559a3
+index 0000000..6b3f07d
 --- /dev/null
 +++ b/products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,187 @@
 +import { beforeAll, describe, expect, it } from '@ohos/hypium';
 +import { Component, ON } from '@kit.TestKit';
 +import { hilog } from '@kit.PerformanceAnalysisKit';
@@ -382,14 +407,11 @@ index 0000000..a1559a3
 +      } catch (err) {
 +        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_two_columns_on_md, %{public}s', JSON.stringify(err));
 +        expect().assertFail();
-+      } finally {
-+        await driver.pressBack();
 +      }
 +    })
 +
 +    it('should_meat_search_result_show_two_columns_on_md', 0, async () => {
 +      try {
-+        await openSearch();
 +        const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
 +        await searchInput.inputText('肉');
 +        await driver.triggerKey(2054);
@@ -536,12 +558,12 @@ index 0000000..3e5fa61
 +}
 diff --git a/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
 new file mode 100644
-index 0000000..db857b8
+index 0000000..3230248
 --- /dev/null
 +++ b/products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,203 @@
 +import { beforeAll, describe, expect, it } from '@ohos/hypium';
-+import { Component, MatchPattern, ON } from '@kit.TestKit';
++import { MatchPattern, ON } from '@kit.TestKit';
 +import { hilog } from '@kit.PerformanceAnalysisKit';
 +import { TestHelper } from './TestHelper';
 +
@@ -617,32 +639,13 @@ index 0000000..db857b8
 +        await goTab(0, 'home_banner_swiper');
 +        const recipe = await driver.waitForComponent(ON.id('recipes_flow_1_0_home'), WAIT_TIME);
 +        await recipe.click();
++        const contentPane = await driver.waitForComponent(ON.id('dishes_content_pane'), WAIT_TIME);
 +        const basicPane = await driver.waitForComponent(ON.id('dishes_basic_pane'), WAIT_TIME);
++        const contentBounds = await contentPane.getBounds();
 +        const basicBounds = await basicPane.getBounds();
-+        let stepsPane: Component | null = null;
-+        try {
-+          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
-+        } catch (_) {
-+          const displaySize = await driver.getDisplaySize();
-+          for (let index = 0; index < 4 && stepsPane === null; index++) {
-+            await driver.swipe(
-+              displaySize.x / 2,
-+              displaySize.y * 0.8,
-+              displaySize.x / 2,
-+              displaySize.y * 0.3,
-+              600
-+            );
-+            try {
-+              stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), 800);
-+            } catch (_) {
-+            }
-+          }
-+        }
-+        if (stepsPane === null) {
-+          stepsPane = await driver.waitForComponent(ON.id('dishes_steps_pane'), WAIT_TIME);
-+        }
-+        const stepsBounds = await stepsPane.getBounds();
-+        expect(stepsBounds.left < basicBounds.right - 2).assertTrue();
++        const contentWidth = contentBounds.right - contentBounds.left;
++        const basicWidth = basicBounds.right - basicBounds.left;
++        expect(basicWidth / contentWidth > 0.8).assertTrue();
 +      } catch (err) {
 +        hilog.error(0x0000, 'testTag', 'Error in should_recipe_detail_show_one_column_on_sm, %{public}s', JSON.stringify(err));
 +        expect().assertFail();
@@ -664,15 +667,11 @@ index 0000000..db857b8
 +      } catch (err) {
 +        hilog.error(0x0000, 'testTag', 'Error in should_hot_search_show_one_column_on_sm, %{public}s', JSON.stringify(err));
 +        expect().assertFail();
-+      } finally {
-+        await driver.pressBack();
-+        await driver.pressBack();
 +      }
 +    })
 +
 +    it('should_meat_search_result_show_one_column_on_sm', 0, async () => {
 +      try {
-+        await openSearch();
 +        const searchInput = await driver.waitForComponent(ON.id('search_keyword_input'), WAIT_TIME);
 +        await searchInput.inputText('肉');
 +        await driver.triggerKey(2054);

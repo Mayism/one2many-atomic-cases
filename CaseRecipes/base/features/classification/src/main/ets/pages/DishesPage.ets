@@ -266,6 +266,7 @@ struct DishesPage {
           RouterModule.pop();
         })
     }
+    .id('dishes_content_pane')
     .width('100%')
     .height('100%')
   }

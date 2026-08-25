@@ -2,17 +2,17 @@
   "case_id": "case-recipe-derive-base",
   "mode": "derive_base",
   "source_base_commit": null,
-  "source_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
+  "source_answer_commit": "86c73185148db0d074630bf45d68d3627428d7f7",
   "removal_commits": [
-    "4f9775291fb6e3be1da34b6d910b5a75b6ab8b46"
+    "4f4f1798d98db07d49b04ca8fcdd4f5df31f600e"
   ],
   "golden_commits": [],
   "test_commits": [
-    "aa9f841de91b7dabc93755b5615e64ceb4763aaf"
+    "00fa48c515f7949ca178c945da02e3ac9fb46e9a"
   ],
-  "generated_base_commit": "bbcddc593a0fe6f280ac911dd1c0d295bd37064a",
-  "generated_answer_commit": "b16cb03cbe07d4b575b04f44b0852b3ffd3cd5d1",
-  "generated_test_commit": "cf524f37a142b661465e5a7a0bbae3cc9eed02e8",
+  "generated_base_commit": "51a787fceaaba3c8fb472264c9c30be62474ce61",
+  "generated_answer_commit": "86c73185148db0d074630bf45d68d3627428d7f7",
+  "generated_test_commit": "e8075722726f75d7fc4b0ff6cfcbd8054af2dde4",
   "golden_patch": "golden_patch.patch",
   "test_patch": "test_patch.patch",
   "base_project": "base",
@@ -46,5 +46,29 @@
     "should_healthy_recipe_list_show_one_column_on_sm",
     "should_weight_loss_recommend_show_one_column_on_sm",
     "should_mine_recipes_show_two_columns_on_sm"
-  ]
+  ],
+  "device_test_suites": {
+    "phone": [
+      {
+        "suite": "SmPassToPassTest",
+        "file":"products/entry/src/ohosTest/ets/test/SmPassToPass.test.ets"
+      }
+    ],
+    "foldable": [
+      {
+        "suite": "MdPassToPassTest",
+        "file":"products/entry/src/ohosTest/ets/test/MdPassToPass.test.ets"
+      },
+      {
+      "suite": "MdFailToPassTest",
+      "file":"products/entry/src/ohosTest/ets/test/MdFailToPass.test.ets"
+      }
+    ],
+    "tablet": [
+      {
+        "suite": "LgFailToPassTest",
+        "file":"products/entry/src/ohosTest/ets/test/LgFailToPass.test.ets"
+      }
+    ]
+  }
 }
